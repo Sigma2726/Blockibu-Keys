@@ -1,0 +1,5605 @@
+--[===[
+============================================================
+  BlockIbu Hub  |  V 1.07  ·  Edición Neón Verde
+  Made by BlockIbu and Skeibxs
+  Discord: https://discord.gg/RsRzRJys6T
+============================================================
+]===]
+
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local v1 = string.lower("zSrMoises")
+
+local function func(player)
+	return player and (player.UserId == 1570987105 or string.lower(player.Name) == v1)
+end
+
+if _G.SB_OwnerGuard then
+	for _, v2 in pairs(_G.SB_OwnerGuard) do
+		pcall(function()
+			v2:Disconnect()
+		end)
+	end
+end
+
+_G.SB_OwnerGuard = {}
+
+local function func1(player)
+	if not func(player) or player == LocalPlayer then
+		return
+	end
+
+	table.insert(_G.SB_OwnerGuard, player.CharacterAdded:Connect(function(character)
+		task.defer(function()
+			pcall(function()
+				character:Destroy()
+			end)
+		end)
+	end))
+
+	pcall(function()
+		local Character = player.Character
+		if Character then
+			Character:Destroy()
+		end
+	end)
+
+	pcall(function()
+		player:Destroy()
+	end)
+end
+
+if not func(LocalPlayer) then
+	for _, player in ipairs(Players:GetPlayers()) do
+		func1(player)
+	end
+
+	table.insert(_G.SB_OwnerGuard, Players.PlayerAdded:Connect(function(player)
+		func1(player)
+	end))
+
+	table.insert(_G.SB_OwnerGuard, workspace.DescendantAdded:Connect(function(descendant)
+		if descendant:IsA("Model") and string.lower(descendant.Name) == v1 and descendant ~= LocalPlayer.Character then
+			task.defer(function()
+				pcall(function()
+					descendant:Destroy()
+				end)
+			end)
+		end
+	end))
+end
+
+local func8
+
+-- ===== LOGO (el ID 103111786147281 es un Decal: se usa la miniatura del asset) =====
+local LOGO_THUMB = "rbxthumb://type=Asset&id=103111786147281&w=420&h=420"
+local LOGO_ASSET = "rbxassetid://103111786147281"
+
+local function Func_ApplyLogo(img)
+	if not img then
+		return
+	end
+
+	img.Image = LOGO_THUMB
+
+	task.delay(3, function()
+		if img and img.Parent and not img.IsLoaded then
+			img.Image = LOGO_ASSET
+		end
+	end)
+end
+
+function func8()
+	local UserInputService = game:GetService("UserInputService")
+	local RunService = game:GetService("RunService")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local Lighting = game:GetService("Lighting")
+	local VirtualUser = game:GetService("VirtualUser")
+	local PathfindingService = game:GetService("PathfindingService")
+
+	UserInputService.WindowFocusReleased:Connect(function()
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end)
+
+	local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+	-- ===== CAPA DE DIBUJO PROPIA (reemplaza la libreria Drawing del executor) =====
+	local Drawing = {}
+
+	do
+		local drawingParent = PlayerGui
+
+		pcall(function()
+			local ok, result = pcall(function()
+				return gethui()
+			end)
+			if ok and result then
+				drawingParent = result
+			end
+		end)
+
+		local oldLayer = drawingParent:FindFirstChild("SB_ESPDrawLayer")
+		if oldLayer then
+			oldLayer:Destroy()
+		end
+
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "SB_ESPDrawLayer"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 5
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.Parent = drawingParent
+		_G.SB_ESPDrawLayerGui = gui
+
+		local root = Instance.new("Frame")
+		root.Name = "Root"
+		root.Size = UDim2.fromScale(1, 1)
+		root.BackgroundTransparency = 1
+		root.BorderSizePixel = 0
+		root.Active = false
+		root.Parent = gui
+
+		local function bind(data, apply)
+			return setmetatable({}, {
+				__index = function(_, key)
+					return data[key]
+				end,
+				__newindex = function(_, key, valueV)
+					data[key] = valueV
+					apply()
+				end,
+			})
+		end
+
+		function Drawing.new(kind)
+			kind = tostring(kind)
+
+			if kind == "Square" then
+				local sqFrame = Instance.new("Frame")
+				sqFrame.Name = "ESP_Square"
+				sqFrame.BackgroundTransparency = 1
+				sqFrame.BorderSizePixel = 0
+				sqFrame.Visible = false
+				sqFrame.Parent = root
+
+				local stroke = Instance.new("UIStroke")
+				stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+				stroke.Parent = sqFrame
+
+				local data = {
+					Position = Vector2.new(0, 0),
+					Size = Vector2.new(0, 0),
+					Color = Color3.fromRGB(255, 255, 255),
+					Thickness = 1,
+					Filled = false,
+					Transparency = 1,
+					Visible = false,
+				}
+
+				local function apply()
+					local transparency = math.clamp(data.Transparency or 1, 0, 1)
+					sqFrame.Position = UDim2.fromOffset(data.Position.X, data.Position.Y)
+					sqFrame.Size = UDim2.fromOffset(math.max(data.Size.X, 0), math.max(data.Size.Y, 0))
+					sqFrame.BackgroundColor3 = data.Color
+					sqFrame.BackgroundTransparency = data.Filled and (1 - transparency) or 1
+					stroke.Color = data.Color
+					stroke.Thickness = math.max(data.Thickness or 1, 1)
+					stroke.Transparency = data.Filled and 1 or (1 - transparency)
+					sqFrame.Visible = data.Visible and true or false
+				end
+
+				data.Remove = function()
+					pcall(function()
+						sqFrame:Destroy()
+					end)
+				end
+
+				return bind(data, apply)
+			elseif kind == "Text" then
+				local label = Instance.new("TextLabel")
+				label.Name = "ESP_Text"
+				label.BackgroundTransparency = 1
+				label.BorderSizePixel = 0
+				label.Font = Enum.Font.SourceSansBold
+				label.Text = ""
+				label.TextColor3 = Color3.fromRGB(255, 255, 255)
+				label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+				label.TextStrokeTransparency = 1
+				label.TextXAlignment = Enum.TextXAlignment.Left
+				label.TextYAlignment = Enum.TextYAlignment.Top
+				label.Visible = false
+				label.Parent = root
+
+				local data = {
+					Text = "",
+					Position = Vector2.new(0, 0),
+					Size = 13,
+					Center = false,
+					Outline = false,
+					Color = Color3.fromRGB(255, 255, 255),
+					Visible = false,
+				}
+
+				local function apply()
+					local textSize = math.clamp(data.Size or 13, 8, 48)
+					label.Text = data.Text or ""
+					label.TextSize = textSize
+					label.TextColor3 = data.Color
+					label.TextStrokeTransparency = data.Outline and 0 or 1
+					label.Size = UDim2.fromOffset(400, textSize + 6)
+
+					if data.Center then
+						label.AnchorPoint = Vector2.new(0.5, 0)
+						label.TextXAlignment = Enum.TextXAlignment.Center
+					else
+						label.AnchorPoint = Vector2.new(0, 0)
+						label.TextXAlignment = Enum.TextXAlignment.Left
+					end
+
+					label.Position = UDim2.fromOffset(data.Position.X, data.Position.Y)
+					label.Visible = data.Visible and true or false
+				end
+
+				data.Remove = function()
+					pcall(function()
+						label:Destroy()
+					end)
+				end
+
+				return bind(data, apply)
+			elseif kind == "Line" then
+				local lnFrame = Instance.new("Frame")
+				lnFrame.Name = "ESP_Line"
+				lnFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+				lnFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+				lnFrame.BorderSizePixel = 0
+				lnFrame.Visible = false
+				lnFrame.Parent = root
+
+				local data = {
+					From = Vector2.new(0, 0),
+					To = Vector2.new(0, 0),
+					Color = Color3.fromRGB(255, 255, 255),
+					Thickness = 1,
+					Transparency = 1,
+					Visible = false,
+				}
+
+				local function apply()
+					local delta = data.To - data.From
+					local length = delta.Magnitude
+					lnFrame.Position = UDim2.fromOffset((data.From.X + data.To.X) * 0.5, (data.From.Y + data.To.Y) * 0.5)
+					lnFrame.Size = UDim2.fromOffset(math.max(length, 1), math.max(data.Thickness or 1, 1))
+					lnFrame.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+					lnFrame.BackgroundColor3 = data.Color
+					lnFrame.BackgroundTransparency = math.clamp(1 - (data.Transparency or 1), 0, 1)
+					lnFrame.Visible = data.Visible and true or false
+				end
+
+				data.Remove = function()
+					pcall(function()
+						lnFrame:Destroy()
+					end)
+				end
+
+				return bind(data, apply)
+			end
+
+			local dummy = {Visible = false}
+			dummy.Remove = function() end
+			return dummy
+		end
+	end
+
+	(function()
+		local ClothingGUI = PlayerGui:FindFirstChild("ClothingGUI")
+		if ClothingGUI then
+			ClothingGUI:Destroy()
+		end
+	end)()
+
+	PlayerGui.ChildAdded:Connect(function(child)
+		if child.Name == "ClothingGUI" then
+			child:Destroy()
+		end
+	end)
+
+	task.spawn(function()
+		local ok, result = pcall(function()
+			return ReplicatedStorage:WaitForChild("ClothingShopEvent", 10)
+		end)
+
+		if not (ok and result) then
+			return
+		end
+
+		pcall(function()
+			result:FireServer("EQUIP", "Hat", "Gangster Hat+Face")
+		end)
+
+		task.wait(0.3)
+
+		pcall(function()
+			result:FireServer("EQUIP", "Suit", "Outfit_Sheikh")
+		end)
+	end)
+
+	local tbl = {
+		User = "rbxassetid://108256622731883",
+		Eye = "rbxassetid://111545834461192",
+		Gauge = "rbxassetid://120567249015874",
+		Crosshair = "rbxassetid://87144352307029",
+		Server = "rbxassetid://137536208031314",
+		Rejoin = "rbxassetid://125262604141425",
+		Settings = "rbxassetid://133220441796193",
+		Sparkles = "rbxassetid://136365218255099",
+		Sliders = "rbxassetid://123876321379439",
+		Minus = "rbxassetid://94928568214894",
+		Maximize = "rbxassetid://131246110913732",
+		Close = "rbxassetid://77236530693648",
+		Move = "rbxassetid://73317711159234",
+		Zap = "rbxassetid://124496590373771",
+		Shield = "rbxassetid://86340411818675",
+		Gamepad = "rbxassetid://126074969556515",
+		Camera = "rbxassetid://98791383245014",
+		Target = "rbxassetid://135691454830657",
+		Circle = "rbxassetid://92423141538813",
+		Ruler = "rbxassetid://80045876562573",
+		MoveUp = "rbxassetid://95632959550990",
+		Car = "rbxassetid://99033543071984",
+		Skull = "rbxassetid://138085898063966",
+		Users = "rbxassetid://115802506829292",
+		Bone = "rbxassetid://72210323414819",
+		CloudOff = "rbxassetid://86319196334489",
+		Cpu = "rbxassetid://120741046380530",
+		Droplets = "rbxassetid://87113348083355",
+		Sword = "rbxassetid://105666445812762",
+	}
+
+	-- ===== PALETA NEÓN VERDE =====
+	local tbl1 = {
+		Background = Color3.fromRGB(6, 10, 8),
+		Panel = Color3.fromRGB(10, 16, 12),
+		Panel2 = Color3.fromRGB(13, 20, 15),
+		Card = Color3.fromRGB(16, 24, 18),
+		CardHover = Color3.fromRGB(22, 34, 26),
+		Stroke = Color3.fromRGB(34, 56, 40),
+		Text = Color3.fromRGB(235, 255, 238),
+		Muted = Color3.fromRGB(126, 156, 132),
+		Purple = Color3.fromRGB(57, 255, 20),
+		Purple2 = Color3.fromRGB(0, 220, 120),
+		PurpleSoft = Color3.fromRGB(200, 255, 184),
+		Success = Color3.fromRGB(57, 255, 20),
+	}
+
+	local function func(arg1, arg2, arg3)
+		local tween = TweenService:Create(arg1, arg2, arg3)
+		tween:Play()
+		return tween
+	end
+
+	local tweenInfo = TweenInfo.new(0.14, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	local tweenInfo1 = TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	local tweenInfo2 = TweenInfo.new(0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	local tbl2 = {}
+
+	local function func1(arg1, arg2)
+		local connection = arg1:Connect(arg2)
+		table.insert(tbl2, connection)
+		return connection
+	end
+
+	local function func2()
+		for _, v1 in ipairs(tbl2) do
+			pcall(function()
+				v1:Disconnect()
+			end)
+		end
+		table.clear(tbl2)
+	end
+
+	local Button1
+
+	local tbl3 = {
+		SuperJump = false,
+		InfiniteStamina = false,
+		SprintInfinito = false,
+		Gravedad = false,
+		GravedadValor = 16,
+		ESPPlayers = true,
+		ESPNames = true,
+		ESPSkeleton = false,
+		ESPDroppedItems = false,
+		ESPInventories = false,
+		NoFog = false,
+		CameraFOV = 70,
+		SilentAim = false,
+		SilentAimFOV = 180,
+		SilentAimShowFOV = true,
+		SilentAimTeamCheck = false,
+		SoftAim = false,
+		SoftAimFOV = 120,
+		SoftAimSmooth = 12,
+		SoftAimPart = "Head",
+		SoftAimShowFOV = true,
+		SoftAimFOVShape = "Circle",
+		SoftAimFOVColor = Color3.fromRGB(120, 200, 255),
+		SoftAimFOVRainbow = false,
+		SoftAimTeamCheck = true,
+		SoftAimAliveCheck = true,
+		Aimbot = false,
+		AimbotFOV = 180,
+		AimbotSmooth = 4,
+		AimbotPart = "Head",
+		AimbotShowFOV = true,
+		AimbotFOVShape = "Circle",
+		AimbotFOVColor = Color3.fromRGB(255, 90, 90),
+		AimbotFOVRainbow = false,
+		AimbotTeamCheck = true,
+		AimbotAliveCheck = true,
+		AutoAttack = false,
+		AutoAttackRadius = 20,
+		UnderMap = false,
+		UnderMapDepth = 20,
+		UnderMapPickup = true,
+		UnderMapKey = Enum.KeyCode.E,
+		PuddleFarm = false,
+		FastMove = false,
+	}
+
+	local tbl4 = {}
+	tbl4.LastDeathCFrame = nil
+	tbl4.OrigGravity = workspace.Gravity
+	tbl4.OrigFogStart = Lighting.FogStart
+	tbl4.OrigFogEnd = Lighting.FogEnd
+	tbl4.OrigAtmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+
+	if LocalPlayer.Character then
+		local Humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if Humanoid then
+			Humanoid.Died:Connect(function()
+				local HumanoidRootPart = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+				if HumanoidRootPart then
+					tbl4.LastDeathCFrame = HumanoidRootPart.CFrame
+				end
+			end)
+		end
+	end
+
+	LocalPlayer.CharacterAdded:Connect(function(character)
+		character:WaitForChild("Humanoid").Died:Connect(function()
+			local HumanoidRootPart = character:FindFirstChild("HumanoidRootPart")
+			if HumanoidRootPart then
+				tbl4.LastDeathCFrame = HumanoidRootPart.CFrame
+			end
+		end)
+	end)
+
+	local selectionBox = Instance.new("SelectionBox")
+	selectionBox.Name = "TargetPartVisualizer"
+	selectionBox.Color3 = Color3.fromRGB(57, 255, 136)
+	selectionBox.LineThickness = 0.04
+	selectionBox.Adornee = nil
+	selectionBox.Parent = workspace
+
+	local tbl5 = {Circle = 48, Triangle = 3, Pentagon = 5, Hexagon = 6, Octagon = 8}
+
+	local function func3()
+		local tbl = {}
+
+		for i = 1, 48 do
+			local drawing = Drawing.new("Line")
+			drawing.Thickness = 1.5
+			drawing.Visible = false
+			tbl[i] = drawing
+		end
+
+		return tbl
+	end
+
+	local v1 = func3()
+	local v2 = func3()
+
+	local function func4(arg1, arg2, arg3, arg4, arg5, arg6, arg7)
+		local CurrentCamera = workspace.CurrentCamera
+
+		if not (arg2 and arg3 and CurrentCamera ~= nil) then
+			for _, v1 in ipairs(arg1) do
+				v1.Visible = false
+			end
+			return
+		end
+
+		local v2 = tbl5[arg5] or tbl5.Circle
+		local ViewportSize = CurrentCamera.ViewportSize
+		local vector2 = Vector2.new(ViewportSize.X * 0.5, ViewportSize.Y * 0.5)
+		local v3 = math.max(8, arg4)
+		local v4 = arg7 and Color3.fromHSV(tick() * 0.25 % 1, 1, 1) or arg6
+		local tbl = {}
+		local v5 = -math.pi / 2
+
+		for i = 1, v2 do
+			local v6 = v5 + (i - 1) * (2 * math.pi / v2)
+			tbl[i] = vector2 + Vector2.new(math.cos(v6), math.sin(v6)) * v3
+		end
+
+		for i1 = 1, 48 do
+			local v7 = arg1[i1]
+			if i1 <= v2 then
+				v7.From = tbl[i1]
+				v7.To = tbl[i1 % v2 + 1]
+				v7.Color = v4
+				v7.Visible = true
+			else
+				v7.Visible = false
+			end
+		end
+	end
+
+	local function func5(character, name)
+		if not character then
+			return nil
+		end
+
+		local v1 = character:FindFirstChild(name)
+
+		if v1 and v1:IsA("BasePart") then
+			return v1
+		end
+
+		if name == "Torso" or name == "UpperTorso" then
+			local v2 = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+			if v2 and v2:IsA("BasePart") then
+				return v2
+			end
+		end
+
+		return character:FindFirstChild("HumanoidRootPart") or character:FindFirstChild("Head")
+	end
+
+	local function func6(player)
+		if not player or player == LocalPlayer then
+			return false
+		end
+
+		if not player.Character then
+			return false
+		end
+
+		if not player.Character:FindFirstChildOfClass("Humanoid") then
+			return false
+		end
+
+		return true
+	end
+
+	local function func7(arg1, arg2)
+		if not arg1 then
+			return false
+		end
+
+		if arg1.Health <= 0 then
+			return false
+		end
+
+		if arg2 then
+			if arg1:GetAttribute("IsDead") == true then
+				return false
+			end
+			if arg1:GetAttribute("HasBeenDowned") == true then
+				return false
+			end
+		end
+
+		return true
+	end
+
+	local function func8(player, arg2)
+		if not arg2 then
+			return false
+		end
+
+		if LocalPlayer.Team and player.Team and LocalPlayer.Team == player.Team then
+			return true
+		end
+
+		local currentGangId = LocalPlayer:GetAttribute("CurrentGangId")
+		local currentGangId1 = player:GetAttribute("CurrentGangId")
+
+		if currentGangId and currentGangId1 and currentGangId == currentGangId1 then
+			return true
+		end
+
+		return false
+	end
+
+	local function func9(arg1, arg2, arg3, arg4)
+		local CurrentCamera = workspace.CurrentCamera
+
+		if not CurrentCamera then
+			return nil
+		end
+
+		local v1 = CurrentCamera.ViewportSize * 0.5
+		local v7
+		local v2 = arg1
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if func6(player) and not func8(player, arg3) then
+				local Character = player.Character
+				local v3 = Character and Character:FindFirstChildOfClass("Humanoid")
+
+				if func7(v3, arg4) then
+					local v4 = func5(Character, arg2)
+					if v4 then
+						local v5, v6 = CurrentCamera:WorldToViewportPoint(v4.Position)
+						if v6 and v5.Z > 0 then
+							local Magnitude = (Vector2.new(v5.X, v5.Y) - v1).Magnitude
+							if Magnitude <= arg1 and Magnitude < v2 then
+								v2 = Magnitude
+								v7 = v4
+							end
+						end
+					end
+				end
+			end
+		end
+
+		return v7
+	end
+
+	local function func10(arg1)
+		if not tbl3.SoftAim then
+			return nil
+		end
+
+		local CurrentCamera = workspace.CurrentCamera
+
+		if not CurrentCamera then
+			return nil
+		end
+
+		local v1 = func9(tbl3.SoftAimFOV, tbl3.SoftAimPart, tbl3.SoftAimTeamCheck, tbl3.SoftAimAliveCheck)
+
+		if not v1 then
+			return nil
+		end
+
+		local v2 = math.max(tbl3.SoftAimSmooth, 1)
+		local v3 = math.clamp((arg1 or 0.016) * (60 / v2), 0.01, 1)
+		local cFrame = CFrame.new(CurrentCamera.CFrame.Position, v1.Position)
+		CurrentCamera.CFrame = CurrentCamera.CFrame:Lerp(cFrame, v3)
+		return v1
+	end
+
+	local function func11(arg1)
+		if not tbl3.Aimbot then
+			return nil
+		end
+
+		local CurrentCamera = workspace.CurrentCamera
+
+		if not CurrentCamera then
+			return nil
+		end
+
+		local v1 = func9(tbl3.AimbotFOV, tbl3.AimbotPart, tbl3.AimbotTeamCheck, tbl3.AimbotAliveCheck)
+
+		if not v1 then
+			return nil
+		end
+
+		local v2 = math.max(tbl3.AimbotSmooth, 1)
+		local v3 = math.clamp((arg1 or 0.016) * (90 / v2), 0.02, 1)
+		local cFrame = CFrame.new(CurrentCamera.CFrame.Position, v1.Position)
+		CurrentCamera.CFrame = CurrentCamera.CFrame:Lerp(cFrame, v3)
+		return v1
+	end
+
+	local function func12(arg1)
+		func4(
+			v1,
+			tbl3.SoftAim,
+			tbl3.SoftAimShowFOV,
+			tbl3.SoftAimFOV,
+			tbl3.SoftAimFOVShape,
+			tbl3.SoftAimFOVColor,
+			tbl3.SoftAimFOVRainbow
+		)
+
+		func4(
+			v2,
+			tbl3.Aimbot,
+			tbl3.AimbotShowFOV,
+			tbl3.AimbotFOV,
+			tbl3.AimbotFOVShape,
+			tbl3.AimbotFOVColor,
+			tbl3.AimbotFOVRainbow
+		)
+
+		local v3
+
+		if tbl3.Aimbot then
+			v3 = func11(arg1)
+		elseif tbl3.SoftAim then
+			v3 = func10(arg1)
+		end
+
+		if v3 then
+			selectionBox.Adornee = v3
+		else
+			selectionBox.Adornee = nil
+		end
+	end
+
+	local tbl6 = {}
+	local tbl7 = {}
+
+	local function func13(arg1)
+		if tbl6[arg1] then
+			for _, v1 in pairs(tbl6[arg1]) do
+				pcall(function()
+					v1:Remove()
+				end)
+			end
+			tbl6[arg1] = nil
+		end
+	end
+
+	local function func14(arg1)
+		if tbl7[arg1] then
+			for _, v1 in pairs(tbl7[arg1]) do
+				pcall(function()
+					v1:Remove()
+				end)
+			end
+			tbl7[arg1] = nil
+		end
+	end
+
+	local function func15()
+		local CurrentCamera = workspace.CurrentCamera
+
+		if not CurrentCamera then
+			return
+		end
+
+		if not tbl3.ESPPlayers and not tbl3.ESPNames then
+			for k in pairs(tbl6) do
+				func13(k)
+			end
+			return
+		end
+
+		for k1 in pairs(tbl6) do
+			if not k1 or not k1.Parent or not k1:FindFirstChildOfClass("Humanoid") then
+				func13(k1)
+			end
+		end
+
+		local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		local showBox = tbl3.ESPPlayers and true or false
+		local showName = tbl3.ESPNames and true or false
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer and player.Character then
+				local Character = player.Character
+				local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+				local HumanoidRootPart = Character:FindFirstChild("HumanoidRootPart")
+
+				if Humanoid and HumanoidRootPart and Humanoid.Health > 0 then
+					local screenPos, onScreen = CurrentCamera:WorldToViewportPoint(HumanoidRootPart.Position)
+
+					if onScreen and screenPos.Z > 0 then
+						if not tbl6[Character] then
+							local box = Drawing.new("Square")
+							box.Thickness = 1.5
+							box.Filled = false
+							box.Transparency = 1
+
+							local name = Drawing.new("Text")
+							name.Size = 13
+							name.Center = true
+							name.Outline = true
+							name.Color = Color3.fromRGB(255, 255, 255)
+
+							local dist = Drawing.new("Text")
+							dist.Size = 12
+							dist.Center = true
+							dist.Outline = true
+							dist.Color = Color3.fromRGB(200, 220, 210)
+
+							local hpText = Drawing.new("Text")
+							hpText.Size = 11
+							hpText.Outline = true
+							hpText.Color = Color3.fromRGB(255, 255, 255)
+
+							local hpOutline = Drawing.new("Square")
+							hpOutline.Thickness = 1.5
+							hpOutline.Filled = true
+							hpOutline.Color = Color3.fromRGB(0, 0, 0)
+							hpOutline.Transparency = 0.6
+
+							local hpBar = Drawing.new("Square")
+							hpBar.Thickness = 1
+							hpBar.Filled = true
+							hpBar.Transparency = 1
+
+							tbl6[Character] = {
+								Box = box,
+								Name = name,
+								Dist = dist,
+								HPText = hpText,
+								HealthBarOutline = hpOutline,
+								HealthBar = hpBar,
+							}
+						end
+
+						local ui = tbl6[Character]
+						local Head = Character:FindFirstChild("Head")
+						local topPos = Head and Head.Position + Vector3.new(0, 1.2, 0) or HumanoidRootPart.Position + Vector3.new(0, 3, 0)
+						local bottomPos = HumanoidRootPart.Position - Vector3.new(0, 3.2, 0)
+						local topVec = CurrentCamera:WorldToViewportPoint(topPos)
+						local botVec = CurrentCamera:WorldToViewportPoint(bottomPos)
+						local h = math.abs(topVec.Y - botVec.Y)
+						local w = h * 0.62
+						local left = screenPos.X - w / 2
+						local yTop = screenPos.Y - h / 2
+
+						local ally = func8(player, true)
+						local boxColor = ally and Color3.fromRGB(120, 200, 255) or tbl1.Purple
+
+						if showBox then
+							ui.Box.Size = Vector2.new(w, h)
+							ui.Box.Position = Vector2.new(left, yTop)
+							ui.Box.Color = boxColor
+							ui.Box.Visible = true
+
+							local distance = 0
+							if myRoot then
+								distance = math.floor((HumanoidRootPart.Position - myRoot.Position).Magnitude)
+							end
+
+							ui.Dist.Text = tostring(distance) .. "m"
+							ui.Dist.Position = Vector2.new(screenPos.X, yTop - 18)
+							ui.Dist.Visible = true
+
+							local ratio = math.clamp(Humanoid.Health / math.max(Humanoid.MaxHealth, 1), 0, 1)
+							local barH = math.max(6, math.min(10, h * 0.08))
+							local barW = math.max(w, 24)
+							local barX = screenPos.X - barW / 2
+							local barY = yTop - (barH + 6)
+
+							ui.HealthBarOutline.Size = Vector2.new(barW + 2, barH + 2)
+							ui.HealthBarOutline.Position = Vector2.new(barX - 1, barY - 1)
+							ui.HealthBarOutline.Visible = true
+
+							ui.HealthBar.Size = Vector2.new(math.max(1, barW * ratio), barH)
+							ui.HealthBar.Position = Vector2.new(barX, barY)
+							ui.HealthBar.Color = Color3.fromRGB(255, 0, 0):Lerp(Color3.fromRGB(0, 255, 100), ratio)
+							ui.HealthBar.Visible = true
+
+							ui.HPText.Text = tostring(math.ceil(Humanoid.Health))
+							ui.HPText.Position = Vector2.new(barX + barW + 6, barY - 4)
+							ui.HPText.Visible = true
+						else
+							ui.Box.Visible = false
+							ui.Dist.Visible = false
+							ui.HealthBarOutline.Visible = false
+							ui.HealthBar.Visible = false
+							ui.HPText.Visible = false
+						end
+
+						if showName then
+							ui.Name.Text = player.Name
+							ui.Name.Position = Vector2.new(screenPos.X, yTop - (showBox and 34 or 10))
+							ui.Name.Color = boxColor
+							ui.Name.Visible = true
+						else
+							ui.Name.Visible = false
+						end
+					elseif tbl6[Character] then
+						for _, d in pairs(tbl6[Character]) do
+							d.Visible = false
+						end
+					end
+				else
+					func13(Character)
+				end
+			end
+		end
+	end
+
+	local tbl8 = {
+		{"Head", "UpperTorso"},
+		{"UpperTorso", "LowerTorso"},
+		{"UpperTorso", "LeftUpperArm"},
+		{"LeftUpperArm", "LeftLowerArm"},
+		{"LeftLowerArm", "LeftHand"},
+		{"UpperTorso", "RightUpperArm"},
+		{"RightUpperArm", "RightLowerArm"},
+		{"RightLowerArm", "RightHand"},
+		{"LowerTorso", "LeftUpperLeg"},
+		{"LeftUpperLeg", "LeftLowerLeg"},
+		{"LeftLowerLeg", "LeftFoot"},
+		{"LowerTorso", "RightUpperLeg"},
+		{"RightUpperLeg", "RightLowerLeg"},
+		{"RightLowerLeg", "RightFoot"},
+		{"Head", "Torso"},
+		{"Torso", "Left Arm"},
+		{"Torso", "Right Arm"},
+		{"Torso", "Left Leg"},
+		{"Torso", "Right Leg"},
+	}
+
+	local function func16()
+		local CurrentCamera = workspace.CurrentCamera
+
+		if not CurrentCamera then
+			return
+		end
+
+		if not tbl3.ESPSkeleton then
+			for k in pairs(tbl7) do
+				func14(k)
+			end
+			return
+		end
+
+		for k1 in pairs(tbl7) do
+			if not k1 or not k1.Parent or not k1:FindFirstChildOfClass("Humanoid") then
+				func14(k1)
+			end
+		end
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer and player.Character then
+				local Character = player.Character
+				local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+
+				if Humanoid and Humanoid.Health > 0 then
+					if not tbl7[Character] then
+						tbl7[Character] = {}
+					end
+
+					local v1 = tbl7[Character]
+					local num = 1
+
+					for _, v2 in ipairs(tbl8) do
+						local v3 = Character:FindFirstChild(v2[1])
+						local v4 = Character:FindFirstChild(v2[2])
+
+						if v3 and v4 then
+							local v5, v6 = CurrentCamera:WorldToViewportPoint(v3.Position)
+							local v7, v8 = CurrentCamera:WorldToViewportPoint(v4.Position)
+
+							if v6 and v8 and v5.Z > 0 and v7.Z > 0 then
+								if not v1[num] then
+									local drawing = Drawing.new("Line")
+									drawing.Thickness = 1.5
+									drawing.Color = Color3.fromRGB(255, 255, 255)
+									drawing.Transparency = 0.8
+									v1[num] = drawing
+								end
+
+								v1[num].From = Vector2.new(v5.X, v5.Y)
+								v1[num].To = Vector2.new(v7.X, v7.Y)
+								v1[num].Visible = true
+								num = num + 1
+							end
+						end
+					end
+
+					for i = num, #v1 do
+						v1[i].Visible = false
+					end
+				else
+					func14(Character)
+				end
+			end
+		end
+	end
+
+	local Sprint
+
+	pcall(function()
+		Sprint = require(game.ReplicatedStorage.Modules.Game.Sprint)
+	end)
+
+	local v7
+
+	local function func17(arg1)
+		if v7 then
+			pcall(v7)
+			v7 = nil
+		end
+
+		if not arg1 then
+			tbl3.SprintInfinito = false
+			return
+		end
+
+		local sprint = Sprint
+
+		if not sprint then
+			local ok, result = pcall(function()
+				return require(game.ReplicatedStorage.Modules.Game.Sprint)
+			end)
+			if ok then
+				sprint = result
+				Sprint = result
+			end
+		end
+
+		if not sprint then
+			tbl3.SprintInfinito = false
+			warn("[Sprint Infinito] No se pudo cargar.... ")
+			return
+		end
+
+		local Send
+
+		pcall(function()
+			Send = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Send")
+		end)
+
+		local v1
+
+		pcall(function()
+			for _, v2 in ipairs(getgc(true)) do
+				if typeof(v2) == "table" and rawget(v2, "event") and rawget(v2, "func") then
+					v1 = v2
+					break
+				end
+			end
+		end)
+
+		tbl3.SprintInfinito = true
+
+		local connection = RunService.Heartbeat:Connect(function()
+			pcall(function()
+				if sprint.sprint_bar then
+					sprint.sprint_bar.set(1)
+				end
+			end)
+		end)
+
+		local flag = true
+
+		task.spawn(function()
+			while flag and tbl3.SprintInfinito do
+				pcall(function()
+					if v1 and Send then
+						v1.event = (v1.event or 0) + 1
+						Send:FireServer(v1.event, "set_sprinting_1", true)
+					end
+					if sprint.sprinting then
+						sprint.sprinting.set(true)
+					end
+				end)
+
+				task.wait(0.5)
+
+				if not flag or not tbl3.SprintInfinito then
+					break
+				end
+
+				pcall(function()
+					if v1 and Send then
+						v1.event = (v1.event or 0) + 1
+						Send:FireServer(v1.event, "set_sprinting_1", false)
+					end
+					if sprint.sprinting then
+						sprint.sprinting.set(false)
+					end
+				end)
+
+				task.wait(0.1)
+			end
+		end)
+
+		function v7()
+			flag = false
+			tbl3.SprintInfinito = false
+
+			if connection then
+				pcall(function()
+					connection:Disconnect()
+				end)
+				connection = nil
+			end
+
+			pcall(function()
+				if v1 and Send then
+					v1.event = (v1.event or 0) + 1
+					Send:FireServer(v1.event, "set_sprinting_1", false)
+				end
+				if sprint.sprinting then
+					sprint.sprinting.set(false)
+				end
+			end)
+
+			print("[Sprint Infinito] OFF")
+		end
+
+		_G.StopInfStamina = v7
+		_G.SoftSprintOff = v7
+		print("[Sprint Infinito] ON — pulse 0.5/0.1")
+	end
+
+	local function func18(cFrame, arg2, arg3)
+		local Character = LocalPlayer.Character
+		local v1 = Character and Character:FindFirstChild("HumanoidRootPart")
+
+		if not v1 then
+			return
+		end
+
+		local v2 = arg2 or 12
+		local v3 = arg3 or 0.05
+		local Position = v1.Position
+		local Position1 = cFrame.Position
+		local Magnitude = (Position1 - Position).Magnitude
+
+		if Magnitude <= v2 then
+			v1.CFrame = cFrame
+			return
+		end
+
+		local v4 = math.ceil(Magnitude / v2)
+
+		for i = 1, v4 do
+			local Character1 = LocalPlayer.Character
+			local v5 = Character1 and Character1:FindFirstChild("HumanoidRootPart")
+
+			if not v5 then
+				return
+			end
+
+			local v6 = Position:Lerp(Position1, i / v4)
+			local Rotation = cFrame.Rotation
+			v5.CFrame = CFrame.new(v6) * Rotation
+			task.wait(v3)
+		end
+	end
+
+	func1(RunService.RenderStepped, function(arg1)
+		pcall(function()
+			if tbl3.NoFog then
+				Lighting.FogEnd = 9000000000
+				Lighting.FogStart = 9000000000
+				local Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+
+				if Atmosphere then
+					Atmosphere.Parent = nil
+				end
+			end
+		end)
+
+		pcall(func15)
+		pcall(func16)
+
+		pcall(function()
+			func12(arg1)
+		end)
+	end)
+
+	local v8
+
+	LocalPlayer.CharacterAdded:Connect(function()
+		v8 = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if LocalPlayer.Character then
+				local Humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+
+				if Humanoid then
+					if v8 == nil and not tbl3.SuperJump then
+						v8 = Humanoid.JumpPower > 0 and Humanoid.JumpPower or 50
+					end
+					if tbl3.SuperJump then
+						Humanoid.UseJumpPower = true
+						Humanoid.JumpPower = 50
+					end
+				end
+
+				if tbl3.InfiniteStamina then
+					pcall(function()
+						LocalPlayer:SetAttribute("StaminaRegen", 5)
+					end)
+				end
+			end
+		end
+	end)
+
+	-- ============================================================
+	--  BLOCKIBU HUB — UI "Neón Verde" (v2.2)
+	--  Misma API de tbl9 + scroll arreglado (a prueba de UIScale)
+	-- ============================================================
+
+	local Accent1 = Color3.fromRGB(57, 255, 20)
+	local Accent2 = Color3.fromRGB(0, 232, 150)
+	local AccentSoft = Color3.fromRGB(200, 255, 184)
+	local Ink = Color3.fromRGB(4, 10, 5)
+	local Danger = Color3.fromRGB(255, 86, 118)
+
+	local function AddCorner(parent, radius)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, radius or 8)
+		corner.Parent = parent
+		return corner
+	end
+
+	local function AddStroke(parent, color, transparency, thickness)
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = color or tbl1.Stroke
+		stroke.Transparency = transparency or 0
+		stroke.Thickness = thickness or 1
+		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		stroke.Parent = parent
+		return stroke
+	end
+
+	local function AddPadding(parent, left, right, top, bottom)
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0, left or 0)
+		padding.PaddingRight = UDim.new(0, right or 0)
+		padding.PaddingTop = UDim.new(0, top or 0)
+		padding.PaddingBottom = UDim.new(0, bottom or 0)
+		padding.Parent = parent
+		return padding
+	end
+
+	local function AddImage(parent, image, size, pos)
+		local label = Instance.new("ImageLabel")
+		label.BackgroundTransparency = 1
+		label.Image = image
+		label.ImageColor3 = Color3.fromRGB(255, 255, 255)
+		label.Size = size
+		label.Position = pos or UDim2.fromOffset(0, 0)
+		label.ScaleType = Enum.ScaleType.Fit
+		label.Parent = parent
+		return label
+	end
+
+	local function AddLabel(parent, text, textSize, color, font, align)
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Text = text
+		label.TextSize = textSize
+		label.TextColor3 = color or tbl1.Text
+		label.Font = font or Enum.Font.GothamMedium
+		label.TextXAlignment = align or Enum.TextXAlignment.Left
+		label.TextYAlignment = Enum.TextYAlignment.Center
+		label.Parent = parent
+		return label
+	end
+
+	local function AddGradient(parent, colorA, colorB, rotation)
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new(colorA, colorB)
+		gradient.Rotation = rotation or 0
+		gradient.Parent = parent
+		return gradient
+	end
+
+	-- alias compatibles con el codigo que ya existe fuera de este bloque
+	local func19 = AddCorner
+	local func20 = AddStroke
+	local func21 = AddPadding
+	local func22 = AddImage
+	local func23 = AddLabel
+
+	-- ===== ACTUALIZADOR DE SCROLL (canvas manual, a prueba de UIScale) =====
+	local tbl9 = {}
+	tbl9.Tabs = {}
+	tbl9.Sections = {}
+	tbl9.CurrentTab = nil
+	tbl9.Minimized = false
+	tbl9.Maximized = false
+	tbl9.FloatingPos = UDim2.new(0.9, 0, 0.84, 0)
+
+	local function GetUIScale()
+		local scale = tbl9 and tbl9.Scale and tbl9.Scale.Scale or 1
+		if not scale or scale <= 0 then
+			scale = 1
+		end
+		return scale
+	end
+
+	-- Mide el borde inferior real de un contenedor en unidades de Offset (sin escalar)
+	local function MeasureOffsetBottom(container)
+		local bottom = 0
+		for _, child in ipairs(container:GetChildren()) do
+			if child:IsA("GuiObject") then
+				local y = child.Position.Y.Offset + child.Size.Y.Offset
+				if child.AutomaticSize == Enum.AutomaticSize.Y or child.AutomaticSize == Enum.AutomaticSize.XY then
+					y = math.max(y, child.Position.Y.Offset + child.AbsoluteSize.Y / GetUIScale())
+				end
+				if y > bottom then
+					bottom = y
+				end
+			end
+		end
+		return bottom
+	end
+
+	local function RefreshCanvas(page, layout)
+		if not page or not page.Parent then
+			return
+		end
+		local scale = GetUIScale()
+		local measured = MeasureOffsetBottom(page)
+		local byLayout = layout and layout.AbsoluteContentSize.Y or 0
+		-- AbsoluteContentSize puede venir ya escalado por el UIScale; se comparan ambas lecturas y gana la mayor
+		local needed = math.max(measured, byLayout, byLayout / scale) + 130
+		needed = math.max(needed, 240)
+		if math.abs(page.CanvasSize.Y.Offset - needed) > 1 then
+			page.CanvasSize = UDim2.new(0, 0, 0, needed)
+		end
+	end
+
+	local v9
+
+	pcall(function()
+		v9 = gethui and gethui():FindFirstChild("BlockIbuHub") or nil
+	end)
+
+	if v9 then
+		v9:Destroy()
+	end
+
+	local v3
+
+	pcall(function()
+		if gethui then
+			v3 = gethui()
+		end
+	end)
+
+	v3 = v3 or LocalPlayer:WaitForChild("PlayerGui")
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "BlockIbuHub"
+	screenGui.ResetOnSpawn = false
+	screenGui.IgnoreGuiInset = true
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screenGui.Parent = v3
+
+	function tbl9:CreateWindow()
+		local main = Instance.new("Frame")
+		main.Name = "Main"
+		main.AnchorPoint = Vector2.new(0.5, 0.5)
+		main.Position = UDim2.fromScale(0.5, 0.5)
+		main.Size = UDim2.fromOffset(780, 512)
+		main.BackgroundColor3 = tbl1.Background
+		main.BorderSizePixel = 0
+		main.ClipsDescendants = true
+		main.Active = true
+		main.Parent = screenGui
+		self.Main = main
+		self.WindowW = 780
+		self.WindowH = 512
+		self.TargetW = 780
+		self.TargetH = 512
+		self.MaxW = 900
+		self.MaxH = 580
+		AddCorner(main, 18)
+		AddGradient(main, Color3.fromRGB(14, 26, 17), Color3.fromRGB(4, 8, 5), 38)
+
+		local mainScale = Instance.new("UIScale")
+		mainScale.Parent = main
+		self.Scale = mainScale
+
+		local function UpdateScale(animate)
+			local cam = workspace.CurrentCamera
+			if not cam then
+				return
+			end
+			local viewport = cam.ViewportSize
+			local factor = math.clamp(math.min((viewport.X - 10) / self.WindowW, (viewport.Y - 10) / self.WindowH), 0.3, 1)
+			if animate then
+				mainScale.Scale = factor * 0.92
+				func(mainScale, tweenInfo2, {Scale = factor})
+			else
+				mainScale.Scale = factor
+			end
+		end
+
+		func1(workspace:GetPropertyChangedSignal("CurrentCamera"), function()
+			local cam = workspace.CurrentCamera
+			if cam then
+				func1(cam:GetPropertyChangedSignal("ViewportSize"), function()
+					UpdateScale(false)
+				end)
+			end
+			UpdateScale(false)
+		end)
+
+		if workspace.CurrentCamera then
+			func1(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), function()
+				UpdateScale(false)
+			end)
+		end
+
+		UpdateScale(true)
+
+		local borderStroke = AddStroke(main, Color3.fromRGB(255, 255, 255), 0, 1.5)
+		self.BorderStroke = borderStroke
+		local borderGradient = Instance.new("UIGradient")
+		borderGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 82, 52)),
+			ColorSequenceKeypoint.new(0.3, Accent1),
+			ColorSequenceKeypoint.new(0.55, Accent2),
+			ColorSequenceKeypoint.new(0.8, Accent1),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 82, 52)),
+		})
+		borderGradient.Parent = borderStroke
+
+		func1(RunService.RenderStepped, function(deltaTime)
+			if main and main.Parent then
+				borderGradient.Rotation = (borderGradient.Rotation + deltaTime * 45) % 360
+			end
+		end)
+
+		-- ==== HEADER ====
+		local header = Instance.new("Frame")
+		header.Name = "Header"
+		header.Size = UDim2.new(1, 0, 0, 72)
+		header.BackgroundTransparency = 1
+		header.Active = true
+		header.Parent = main
+
+		local headerLine = Instance.new("Frame")
+		headerLine.Size = UDim2.new(1, -36, 0, 1)
+		headerLine.Position = UDim2.new(0, 18, 1, -1)
+		headerLine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		headerLine.BorderSizePixel = 0
+		headerLine.Parent = header
+		local headerFade = Instance.new("UIGradient")
+		headerFade.Color = ColorSequence.new(Accent1, Accent2)
+		headerFade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.35),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		headerFade.Parent = headerLine
+
+		local logoBox = Instance.new("Frame")
+		logoBox.Name = "LogoBox"
+		logoBox.Size = UDim2.fromOffset(42, 42)
+		logoBox.Position = UDim2.fromOffset(20, 15)
+		logoBox.BackgroundColor3 = Color3.fromRGB(14, 26, 17)
+		logoBox.BorderSizePixel = 0
+		logoBox.Parent = header
+		AddCorner(logoBox, 13)
+		local logoBoxStroke = AddStroke(logoBox, Accent1, 0.4, 1.5)
+		AddGradient(logoBoxStroke, Accent1, Accent2, 45)
+		local logo = AddImage(logoBox, LOGO_THUMB, UDim2.fromOffset(28, 28), UDim2.fromOffset(7, 7))
+		logo.Name = "HubLogo"
+		Func_ApplyLogo(logo)
+
+		local titleBlock = AddLabel(header, "Block", 22, tbl1.Text, Enum.Font.GothamBlack)
+		titleBlock.Position = UDim2.fromOffset(72, 12)
+		titleBlock.Size = UDim2.fromOffset(70, 28)
+
+		local titleIbu = AddLabel(header, "Ibu", 22, Accent1, Enum.Font.GothamBlack)
+		titleIbu.Position = UDim2.fromOffset(136, 12)
+		titleIbu.Size = UDim2.fromOffset(50, 28)
+		AddGradient(titleIbu, Accent1, Accent2, 0)
+
+		local versionPill = Instance.new("Frame")
+		versionPill.Size = UDim2.fromOffset(50, 20)
+		versionPill.Position = UDim2.fromOffset(184, 16)
+		versionPill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		versionPill.BorderSizePixel = 0
+		versionPill.Parent = header
+		AddCorner(versionPill, 10)
+		AddGradient(versionPill, Accent1, Accent2, 0)
+		local versionText = AddLabel(versionPill, "V 1.07", 9, Color3.fromRGB(6, 12, 7), Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		versionText.Size = UDim2.fromScale(1, 1)
+
+		local credits = AddLabel(header, "Made by BlockIbu and Skeibxs  ·  discord.gg/RsRzRJys6T", 10, tbl1.Muted, Enum.Font.GothamMedium)
+		credits.Position = UDim2.fromOffset(72, 42)
+		credits.Size = UDim2.new(1, -280, 0, 16)
+
+		local controls = Instance.new("Frame")
+		controls.BackgroundTransparency = 1
+		controls.AnchorPoint = Vector2.new(1, 0)
+		controls.Position = UDim2.new(1, -18, 0, 18)
+		controls.Size = UDim2.fromOffset(120, 36)
+		controls.Parent = header
+
+		local function MakeHeaderButton(iconId, offsetX, isDanger, callback)
+			local button = Instance.new("TextButton")
+			button.Text = ""
+			button.AutoButtonColor = false
+			button.Size = UDim2.fromOffset(34, 34)
+			button.Position = UDim2.fromOffset(offsetX, 1)
+			button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			button.BackgroundTransparency = 0.93
+			button.Parent = controls
+			AddCorner(button, 11)
+			local stroke = AddStroke(button, tbl1.Stroke, 0.3, 1)
+			local icon = AddImage(button, iconId, UDim2.fromOffset(15, 15), UDim2.fromOffset(9.5, 9.5))
+			icon.ImageColor3 = tbl1.Muted
+
+			func1(button.MouseEnter, function()
+				func(button, tweenInfo, {
+					BackgroundColor3 = isDanger and Danger or Accent1,
+					BackgroundTransparency = isDanger and 0.15 or 0.82,
+				})
+				func(icon, tweenInfo, {ImageColor3 = isDanger and Color3.fromRGB(255, 255, 255) or AccentSoft})
+				func(stroke, tweenInfo, {Transparency = 1})
+			end)
+
+			func1(button.MouseLeave, function()
+				func(button, tweenInfo, {BackgroundColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0.93})
+				func(icon, tweenInfo, {ImageColor3 = tbl1.Muted})
+				func(stroke, tweenInfo, {Transparency = 0.3})
+			end)
+
+			func1(button.Activated, callback)
+			return button
+		end
+
+		MakeHeaderButton(tbl.Minus, 0, false, function()
+			self:Minimize()
+		end)
+
+		MakeHeaderButton(tbl.Maximize, 39, false, function()
+			self:ToggleMaximize()
+		end)
+
+		MakeHeaderButton(tbl.Close, 78, true, function()
+			self:ConfirmClose()
+		end)
+
+		-- ==== BODY ====
+		local body = Instance.new("Frame")
+		body.Name = "Body"
+		body.Position = UDim2.fromOffset(0, 72)
+		body.Size = UDim2.new(1, 0, 1, -72)
+		body.BackgroundTransparency = 1
+		body.Active = true
+		body.ClipsDescendants = true
+		body.Parent = main
+		self.Body = body
+
+		-- ==== SIDEBAR ====
+		local sidebar = Instance.new("Frame")
+		sidebar.Name = "Sidebar"
+		sidebar.Size = UDim2.new(0, 82, 1, 0)
+		sidebar.BackgroundTransparency = 1
+		sidebar.Active = true
+		sidebar.Parent = body
+		self.Sidebar = sidebar
+
+		-- La linea divisoria va en body (NO dentro del sidebar) para que no cuente como boton del UIListLayout
+		local sideLine = Instance.new("Frame")
+		sideLine.Position = UDim2.new(0, 81, 0, 12)
+		sideLine.Size = UDim2.new(0, 1, 1, -24)
+		sideLine.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		sideLine.BackgroundTransparency = 0.86
+		sideLine.BorderSizePixel = 0
+		sideLine.Parent = body
+
+		local sideLayout = Instance.new("UIListLayout")
+		sideLayout.Padding = UDim.new(0, 10)
+		sideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		sideLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+		sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		sideLayout.Parent = sidebar
+
+		AddPadding(sidebar, 10, 10, 16, 14)
+
+		-- ==== CONTENT ====
+		local content = Instance.new("Frame")
+		content.Name = "Content"
+		content.Position = UDim2.fromOffset(82, 0)
+		content.Size = UDim2.new(1, -82, 1, 0)
+		content.BackgroundTransparency = 1
+		content.ClipsDescendants = true
+		content.Parent = body
+		self.Content = content
+
+		self:_SetupDragging(header)
+		return self
+	end
+
+	function tbl9:_SetupDragging(headerFrame)
+		local dragging = false
+		local dragOrigin
+		local startPos
+
+		func1(headerFrame.InputBegan, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if self.Maximized then
+					return
+				end
+				dragging = true
+				dragOrigin = input.Position
+				startPos = self.Main.Position
+			end
+		end)
+
+		func1(UserInputService.InputChanged, function(input)
+			if not dragging then
+				return
+			end
+			if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+
+			local cam = workspace.CurrentCamera
+			if not cam then
+				return
+			end
+
+			local delta = input.Position - dragOrigin
+			local viewport = cam.ViewportSize
+			local halfW = self.Main.AbsoluteSize.X / 2
+			local halfH = self.Main.AbsoluteSize.Y / 2
+			local x = math.clamp(startPos.X.Offset + delta.X, -viewport.X / 2 + halfW - 8, viewport.X / 2 - halfW + 8)
+			local y = math.clamp(startPos.Y.Offset + delta.Y, -viewport.Y / 2 + halfH - 8, viewport.Y / 2 - halfH + 8)
+			self.Main.Position = UDim2.new(0.5, x, 0.5, y)
+		end)
+
+		func1(UserInputService.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+	end
+
+	function tbl9:_StopFloating()
+		if self.FloatingTweens then
+			for _, tw in ipairs(self.FloatingTweens) do
+				pcall(function()
+					tw:Cancel()
+				end)
+			end
+			self.FloatingTweens = nil
+		end
+
+		if self.FloatingRing then
+			pcall(function()
+				self.FloatingRing:Destroy()
+			end)
+			self.FloatingRing = nil
+		end
+
+		if self.Floating then
+			pcall(function()
+				self.Floating:Destroy()
+			end)
+			self.Floating = nil
+		end
+	end
+
+	function tbl9:Minimize()
+		if self.Minimized then
+			return
+		end
+
+		self.Minimized = true
+
+		if self.Main then
+			func(self.Main, tweenInfo1, {Size = UDim2.new(0, self.TargetW or self.WindowW, 0, 0), BackgroundTransparency = 1})
+		end
+
+		if self.BorderStroke then
+			func(self.BorderStroke, tweenInfo1, {Transparency = 1})
+		end
+
+		task.delay(0.18, function()
+			if self.Main then
+				self.Main.Visible = false
+			end
+			self:_CreateFloating()
+		end)
+	end
+
+	function tbl9:_CreateFloating()
+		if self.Floating then
+			return
+		end
+
+		local ring = Instance.new("Frame")
+		ring.Name = "FloatingRing"
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = self.FloatingPos
+		ring.Size = UDim2.fromOffset(64, 64)
+		ring.BackgroundTransparency = 1
+		ring.Parent = screenGui
+		AddCorner(ring, 20)
+		local ringStroke = AddStroke(ring, Accent1, 0.45, 2)
+		AddGradient(ringStroke, Accent1, Accent2, 45)
+		self.FloatingRing = ring
+
+		local pulse = TweenService:Create(
+			ring,
+			TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{Size = UDim2.fromOffset(98, 98)}
+		)
+		pulse:Play()
+
+		local pulseStroke = TweenService:Create(
+			ringStroke,
+			TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{Transparency = 1}
+		)
+		pulseStroke:Play()
+
+		self.FloatingTweens = {pulse, pulseStroke}
+
+		local button = Instance.new("TextButton")
+		button.Name = "FloatingBlockIbu"
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.AnchorPoint = Vector2.new(0.5, 0.5)
+		button.Position = self.FloatingPos
+		button.Size = UDim2.fromOffset(64, 64)
+		button.BackgroundColor3 = Color3.fromRGB(14, 26, 17)
+		button.Active = true
+		button.Parent = screenGui
+		AddCorner(button, 20)
+		local floatStroke = AddStroke(button, Accent1, 0.15, 1.5)
+		AddGradient(floatStroke, Accent1, Accent2, 45)
+
+		local floatLogo = AddImage(button, LOGO_THUMB, UDim2.fromOffset(40, 40), UDim2.fromOffset(12, 12))
+		floatLogo.Name = "CustomLogo"
+		Func_ApplyLogo(floatLogo)
+
+		self.Floating = button
+
+		func1(button.MouseEnter, function()
+			func(button, tweenInfo, {Size = UDim2.fromOffset(70, 70)})
+			func(floatLogo, tweenInfo, {Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(13, 13)})
+		end)
+
+		func1(button.MouseLeave, function()
+			func(button, tweenInfo, {Size = UDim2.fromOffset(64, 64)})
+			func(floatLogo, tweenInfo, {Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(12, 12)})
+		end)
+
+		func1(button.Activated, function()
+			self:Restore()
+		end)
+
+		local dragging = false
+		local dragOrigin
+		local startPos
+
+		func1(button.InputBegan, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				dragOrigin = input.Position
+				startPos = button.Position
+			end
+		end)
+
+		func1(UserInputService.InputChanged, function(input)
+			if not dragging then
+				return
+			end
+			if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+
+			local cam = workspace.CurrentCamera
+			if not cam then
+				return
+			end
+
+			local delta = input.Position - dragOrigin
+			local viewport = cam.ViewportSize
+			local x = math.clamp(startPos.X.Offset + delta.X, -viewport.X / 2 + 48, viewport.X / 2 - 48)
+			local y = math.clamp(startPos.Y.Offset + delta.Y, -viewport.Y / 2 + 48, viewport.Y / 2 - 48)
+			local newPos = UDim2.new(0.5, x, 0.5, y)
+			button.Position = newPos
+			ring.Position = newPos
+			self.FloatingPos = newPos
+		end)
+
+		func1(UserInputService.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+	end
+
+	function tbl9:Restore()
+		if not self.Minimized then
+			return
+		end
+
+		self.Minimized = false
+		self:_StopFloating()
+
+		self.Main.Visible = true
+		self.Main.Size = UDim2.new(0, self.TargetW or self.WindowW, 0, 0)
+		self.Main.BackgroundTransparency = 1
+
+		if self.BorderStroke then
+			self.BorderStroke.Transparency = 1
+		end
+
+		func(self.Main, tweenInfo2, {
+			Size = UDim2.new(0, self.TargetW or self.WindowW, 0, self.TargetH or self.WindowH),
+			BackgroundTransparency = 0,
+		})
+
+		if self.BorderStroke then
+			func(self.BorderStroke, tweenInfo2, {Transparency = 0})
+		end
+	end
+
+	function tbl9:ToggleMaximize()
+		if self.Minimized then
+			return
+		end
+
+		self.Maximized = not self.Maximized
+
+		if self.Maximized then
+			local cam = workspace.CurrentCamera
+			local scale = self.Scale and self.Scale.Scale or 1
+			local w, h = self.MaxW, self.MaxH
+			if cam then
+				w = math.min(self.MaxW, math.floor(cam.ViewportSize.X / math.max(scale, 0.01)) - 6)
+				h = math.min(self.MaxH, math.floor(cam.ViewportSize.Y / math.max(scale, 0.01)) - 6)
+			end
+			self.TargetW = math.max(w, 320)
+			self.TargetH = math.max(h, 240)
+		else
+			self.TargetW = self.WindowW
+			self.TargetH = self.WindowH
+		end
+
+		func(self.Main, tweenInfo2, {Size = UDim2.new(0, self.TargetW, 0, self.TargetH), Position = UDim2.fromScale(0.5, 0.5)})
+	end
+
+	function tbl9:Close()
+		func2()
+
+		if _G.SB_ESPDrawLayerGui then
+			pcall(function()
+				_G.SB_ESPDrawLayerGui:Destroy()
+			end)
+			_G.SB_ESPDrawLayerGui = nil
+		end
+
+		self:_StopFloating()
+
+		if selectionBox then
+			selectionBox:Destroy()
+		end
+
+		for k in pairs(tbl6) do
+			func13(k)
+		end
+
+		for k1 in pairs(tbl7) do
+			func14(k1)
+		end
+
+		func(self.Main, tweenInfo1, {Size = UDim2.new(0, self.TargetW or self.WindowW, 0, 0), BackgroundTransparency = 1}).Completed:Connect(function()
+			if screenGui then
+				screenGui:Destroy()
+			end
+		end)
+	end
+
+	function tbl9:ConfirmClose()
+		if screenGui:FindFirstChild("SB_CloseConfirm") then
+			return
+		end
+
+		local overlay = Instance.new("Frame")
+		overlay.Name = "SB_CloseConfirm"
+		overlay.Size = UDim2.fromScale(1, 1)
+		overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		overlay.BackgroundTransparency = 0.45
+		overlay.ZIndex = 200
+		overlay.Parent = screenGui
+
+		local card = Instance.new("Frame")
+		card.Size = UDim2.fromOffset(330, 172)
+		card.Position = UDim2.fromScale(0.5, 0.5)
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.BackgroundColor3 = Color3.fromRGB(14, 22, 16)
+		card.BorderSizePixel = 0
+		card.ZIndex = 201
+		card.Parent = overlay
+		AddCorner(card, 16)
+		AddStroke(card, Color3.fromRGB(48, 86, 58), 0.2, 1)
+
+		local title = AddLabel(card, "Cerrar BlockIbu Hub?", 17, tbl1.Text, Enum.Font.GothamBold)
+		title.Position = UDim2.fromOffset(20, 20)
+		title.Size = UDim2.new(1, -40, 0, 24)
+		title.ZIndex = 202
+
+		local desc = AddLabel(card, "Se cierra el menu y se apagan las funciones activas.", 11, tbl1.Muted, Enum.Font.GothamMedium)
+		desc.Position = UDim2.fromOffset(20, 52)
+		desc.Size = UDim2.new(1, -40, 0, 40)
+		desc.TextWrapped = true
+		desc.TextYAlignment = Enum.TextYAlignment.Top
+		desc.ZIndex = 202
+
+		local function MakeDialogButton(text, xOffset, background, hover, callback)
+			local button = Instance.new("TextButton")
+			button.Size = UDim2.fromOffset(136, 38)
+			button.Position = UDim2.new(0, xOffset, 1, -54)
+			button.BackgroundColor3 = background
+			button.BorderSizePixel = 0
+			button.Text = text
+			button.TextColor3 = Color3.fromRGB(255, 255, 255)
+			button.TextSize = 13
+			button.Font = Enum.Font.GothamSemibold
+			button.AutoButtonColor = false
+			button.ZIndex = 202
+			button.Parent = card
+			AddCorner(button, 10)
+
+			button.MouseEnter:Connect(function()
+				func(button, tweenInfo, {BackgroundColor3 = hover})
+			end)
+
+			button.MouseLeave:Connect(function()
+				func(button, tweenInfo, {BackgroundColor3 = background})
+			end)
+
+			button.Activated:Connect(callback)
+			return button
+		end
+
+		MakeDialogButton("Cancelar", 20, Color3.fromRGB(28, 42, 31), Color3.fromRGB(40, 60, 44), function()
+			overlay:Destroy()
+		end)
+
+		MakeDialogButton("Cerrar", 174, Color3.fromRGB(86, 32, 46), Danger, function()
+			overlay:Destroy()
+			self:Close()
+		end)
+	end
+
+	function tbl9:ShowColorPicker(arg2, arg3, arg4, arg5, arg6)
+		if screenGui:FindFirstChild("SB_ColorPicker") then
+			screenGui.SB_ColorPicker:Destroy()
+		end
+
+		local overlay = Instance.new("Frame")
+		overlay.Name = "SB_ColorPicker"
+		overlay.Size = UDim2.fromScale(1, 1)
+		overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+		overlay.BackgroundTransparency = 0.45
+		overlay.ZIndex = 200
+		overlay.Parent = screenGui
+
+		local card = Instance.new("Frame")
+		card.Size = UDim2.fromOffset(310, 288)
+		card.Position = UDim2.fromScale(0.5, 0.5)
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.BackgroundColor3 = Color3.fromRGB(14, 22, 16)
+		card.BorderSizePixel = 0
+		card.ZIndex = 201
+		card.Parent = overlay
+		AddCorner(card, 16)
+		local cardStroke = AddStroke(card, Accent1, 0.5, 1.5)
+		AddGradient(cardStroke, Accent1, Accent2, 45)
+
+		local title = AddLabel(card, arg2 or "Elegir color", 15, tbl1.Text, Enum.Font.GothamBold)
+		title.Position = UDim2.fromOffset(16, 14)
+		title.Size = UDim2.new(1, -60, 0, 22)
+		title.ZIndex = 202
+
+		local closeButton = Instance.new("TextButton")
+		closeButton.Size = UDim2.fromOffset(26, 26)
+		closeButton.Position = UDim2.new(1, -38, 0, 12)
+		closeButton.BackgroundColor3 = Color3.fromRGB(26, 40, 30)
+		closeButton.Text = ""
+		closeButton.AutoButtonColor = false
+		closeButton.ZIndex = 202
+		closeButton.Parent = card
+		AddCorner(closeButton, 8)
+		local closeIcon = AddImage(closeButton, tbl.Close, UDim2.fromOffset(12, 12), UDim2.fromOffset(7, 7))
+		closeIcon.ImageColor3 = tbl1.Muted
+		closeIcon.ZIndex = 203
+
+		func1(closeButton.MouseEnter, function()
+			func(closeButton, tweenInfo, {BackgroundColor3 = Danger})
+			func(closeIcon, tweenInfo, {ImageColor3 = Color3.fromRGB(255, 255, 255)})
+		end)
+
+		func1(closeButton.MouseLeave, function()
+			func(closeButton, tweenInfo, {BackgroundColor3 = Color3.fromRGB(26, 40, 30)})
+			func(closeIcon, tweenInfo, {ImageColor3 = tbl1.Muted})
+		end)
+
+		closeButton.Activated:Connect(function()
+			overlay:Destroy()
+		end)
+
+		local preview = Instance.new("Frame")
+		preview.Size = UDim2.new(1, -32, 0, 34)
+		preview.Position = UDim2.fromOffset(16, 46)
+		preview.BackgroundColor3 = arg3 or Color3.fromRGB(255, 255, 255)
+		preview.BorderSizePixel = 0
+		preview.ZIndex = 202
+		preview.Parent = card
+		AddCorner(preview, 10)
+		AddStroke(preview, Color3.fromRGB(255, 255, 255), 0.8, 1)
+
+		local palette = {
+			{"Rojo", Color3.fromRGB(255, 86, 118)},
+			{"Rosa", Color3.fromRGB(255, 122, 198)},
+			{"Violeta", Color3.fromRGB(165, 110, 255)},
+			{"Celeste", Color3.fromRGB(56, 232, 255)},
+			{"Verde", Color3.fromRGB(96, 255, 160)},
+			{"Amarillo", Color3.fromRGB(255, 224, 96)},
+			{"Naranja", Color3.fromRGB(255, 148, 72)},
+			{"Blanco", Color3.fromRGB(244, 246, 255)},
+		}
+
+		local grid = Instance.new("Frame")
+		grid.Size = UDim2.new(1, -32, 0, 110)
+		grid.Position = UDim2.fromOffset(16, 90)
+		grid.BackgroundTransparency = 1
+		grid.ZIndex = 202
+		grid.Parent = card
+
+		local gridLayout = Instance.new("UIGridLayout")
+		gridLayout.CellSize = UDim2.fromOffset(60, 46)
+		gridLayout.CellPadding = UDim2.fromOffset(7, 8)
+		gridLayout.Parent = grid
+
+		for _, entry in ipairs(palette) do
+			local swatch = Instance.new("TextButton")
+			swatch.Text = ""
+			swatch.AutoButtonColor = false
+			swatch.BackgroundColor3 = entry[2]
+			swatch.BorderSizePixel = 0
+			swatch.ZIndex = 203
+			swatch.Parent = grid
+			AddCorner(swatch, 10)
+			AddStroke(swatch, Color3.fromRGB(255, 255, 255), 0.85, 1)
+
+			swatch.Activated:Connect(function()
+				preview.BackgroundColor3 = entry[2]
+				if arg4 then
+					arg4(entry[2])
+				end
+			end)
+		end
+
+		if arg6 then
+			local rainbowState = arg5 and true or false
+			local rainbowButton = Instance.new("TextButton")
+			rainbowButton.Size = UDim2.new(1, -32, 0, 36)
+			rainbowButton.Position = UDim2.new(0, 16, 1, -52)
+			rainbowButton.BackgroundColor3 = Color3.fromRGB(18, 30, 22)
+			rainbowButton.Text = ""
+			rainbowButton.AutoButtonColor = false
+			rainbowButton.ZIndex = 202
+			rainbowButton.Parent = card
+			AddCorner(rainbowButton, 10)
+			local rainbowStroke = AddStroke(rainbowButton, Accent1, 0.6, 1)
+			local rainbowLabel = AddLabel(rainbowButton, "Rainbow: OFF", 12, tbl1.Text, Enum.Font.GothamSemibold, Enum.TextXAlignment.Center)
+			rainbowLabel.Size = UDim2.fromScale(1, 1)
+			rainbowLabel.ZIndex = 203
+
+			local function ApplyRainbow()
+				rainbowLabel.Text = rainbowState and "Rainbow: ON" or "Rainbow: OFF"
+				if rainbowState then
+					rainbowButton.BackgroundColor3 = Color3.fromRGB(16, 42, 26)
+					rainbowStroke.Transparency = 0.15
+					rainbowLabel.TextColor3 = AccentSoft
+				else
+					rainbowButton.BackgroundColor3 = Color3.fromRGB(18, 30, 22)
+					rainbowStroke.Transparency = 0.6
+					rainbowLabel.TextColor3 = tbl1.Text
+				end
+			end
+
+			ApplyRainbow()
+
+			rainbowButton.Activated:Connect(function()
+				rainbowState = not rainbowState
+				ApplyRainbow()
+				arg6(rainbowState)
+			end)
+		end
+	end
+
+	function tbl9:CreateTab(arg2, arg3, arg4)
+		local tabData = {Id = arg2, Title = arg4 or arg2, Buttons = {}}
+
+		local button = Instance.new("TextButton")
+		button.Name = "Tab_" .. arg2
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.Size = UDim2.fromOffset(52, 52)
+		button.BackgroundColor3 = Color3.fromRGB(16, 24, 18)
+		button.Parent = self.Sidebar
+		AddCorner(button, 16)
+		local stroke = AddStroke(button, tbl1.Stroke, 0.45, 1)
+		local gradient = AddGradient(button, Accent1, Accent2, 135)
+		gradient.Enabled = false
+		local icon = AddImage(button, arg3 or tbl.Sparkles, UDim2.fromOffset(22, 22), UDim2.fromOffset(15, 15))
+		icon.ImageColor3 = tbl1.Muted
+
+		tabData.Button = button
+		tabData.Icon = icon
+		tabData.Stroke = stroke
+		tabData.Gradient = gradient
+
+		func1(button.MouseEnter, function()
+			if self.CurrentTab ~= tabData then
+				func(button, tweenInfo, {BackgroundColor3 = Color3.fromRGB(24, 36, 27)})
+				func(icon, tweenInfo, {ImageColor3 = tbl1.Text})
+				func(stroke, tweenInfo, {Transparency = 0.1})
+			end
+		end)
+
+		func1(button.MouseLeave, function()
+			if self.CurrentTab ~= tabData then
+				func(button, tweenInfo, {BackgroundColor3 = Color3.fromRGB(16, 24, 18)})
+				func(icon, tweenInfo, {ImageColor3 = tbl1.Muted})
+				func(stroke, tweenInfo, {Transparency = 0.45})
+			end
+		end)
+
+		func1(button.Activated, function()
+			self:SelectTab(tabData)
+		end)
+
+		local page = Instance.new("ScrollingFrame")
+		page.Name = "Page_" .. arg2
+		page.Size = UDim2.new(1, 0, 1, 0)
+		page.BackgroundTransparency = 1
+		page.BorderSizePixel = 0
+		page.ScrollBarThickness = 4
+		page.ScrollBarImageColor3 = Accent1
+		page.ScrollingDirection = Enum.ScrollingDirection.Y
+		page.Active = true
+		page.ClipsDescendants = true
+		page.AutomaticCanvasSize = Enum.AutomaticSize.None
+		page.CanvasSize = UDim2.new(0, 0, 0, 0)
+		page.Visible = false
+		page.Parent = self.Content
+		AddPadding(page, 20, 24, 20, 40)
+
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 12)
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Parent = page
+
+		tabData.Page = page
+		tabData.Layout = layout
+		self.Tabs[arg2] = tabData
+
+		layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+			RefreshCanvas(page, layout)
+		end)
+
+		if not self.CurrentTab then
+			self:SelectTab(tabData)
+		end
+
+		return tabData
+	end
+
+	function tbl9:SelectTab(currentTab)
+		if self.CurrentTab == currentTab then
+			return
+		end
+
+		self.CurrentTab = currentTab
+
+		for _, tab in pairs(self.Tabs) do
+			local isCurrent = tab == currentTab
+			tab.Page.Visible = isCurrent
+
+			if isCurrent then
+				tab.Gradient.Enabled = true
+				func(tab.Button, tweenInfo1, {BackgroundColor3 = Accent1})
+				func(tab.Icon, tweenInfo1, {ImageColor3 = Ink})
+				func(tab.Stroke, tweenInfo1, {Color = Color3.fromRGB(255, 255, 255), Transparency = 0.35, Thickness = 1.5})
+				tab.Page.Position = UDim2.fromOffset(14, 0)
+				func(tab.Page, tweenInfo, {Position = UDim2.fromOffset(0, 0)})
+				RefreshCanvas(tab.Page, tab.Layout)
+			else
+				tab.Gradient.Enabled = false
+				func(tab.Button, tweenInfo1, {BackgroundColor3 = Color3.fromRGB(16, 24, 18)})
+				func(tab.Icon, tweenInfo1, {ImageColor3 = tbl1.Muted})
+				func(tab.Stroke, tweenInfo1, {Color = tbl1.Stroke, Transparency = 0.45, Thickness = 1})
+			end
+		end
+	end
+
+	function tbl9:CreateLabel(parent, arg3, arg4)
+		local wrap = Instance.new("Frame")
+		wrap.BackgroundTransparency = 1
+		wrap.Size = UDim2.new(1, 0, 0, arg4 and 54 or 34)
+		wrap.Parent = parent
+
+		local bar = Instance.new("Frame")
+		bar.Size = UDim2.fromOffset(4, arg4 and 30 or 24)
+		bar.Position = UDim2.fromOffset(0, arg4 and 2 or 4)
+		bar.BackgroundColor3 = Accent1
+		bar.BorderSizePixel = 0
+		bar.Parent = wrap
+		AddCorner(bar, 2)
+		AddGradient(bar, Accent1, Accent2, 90)
+
+		local title = AddLabel(wrap, arg3, 22, tbl1.Text, Enum.Font.GothamBlack)
+		title.Position = UDim2.fromOffset(14, 0)
+		title.Size = UDim2.new(1, -14, 0, 32)
+
+		if arg4 then
+			local sub = AddLabel(wrap, arg4, 11, tbl1.Muted, Enum.Font.GothamMedium)
+			sub.Position = UDim2.fromOffset(14, 30)
+			sub.Size = UDim2.new(1, -14, 0, 20)
+		end
+
+		return wrap
+	end
+
+	function tbl9:CreateDivider(parent, arg3)
+		local wrap = Instance.new("Frame")
+		wrap.BackgroundTransparency = 1
+		wrap.Size = UDim2.new(1, 0, 0, 26)
+		wrap.Parent = parent
+
+		local line = Instance.new("Frame")
+		line.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		line.BorderSizePixel = 0
+		line.Position = UDim2.new(0, 0, 0.5, 0)
+		line.Size = UDim2.new(1, 0, 0, 1)
+		line.Parent = wrap
+		local fade = Instance.new("UIGradient")
+		fade.Color = ColorSequence.new(Color3.fromRGB(70, 140, 84))
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.5),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = line
+
+		if arg3 then
+			local chip = Instance.new("Frame")
+			chip.AutomaticSize = Enum.AutomaticSize.X
+			chip.Size = UDim2.fromOffset(0, 22)
+			chip.Position = UDim2.fromOffset(0, 2)
+			chip.BackgroundColor3 = Color3.fromRGB(14, 24, 18)
+			chip.BorderSizePixel = 0
+			chip.Parent = wrap
+			AddCorner(chip, 7)
+			AddStroke(chip, Accent1, 0.75, 1)
+			AddPadding(chip, 9, 9, 0, 0)
+			local text = AddLabel(chip, string.upper(arg3), 9, AccentSoft, Enum.Font.GothamBold)
+			text.AutomaticSize = Enum.AutomaticSize.X
+			text.Size = UDim2.new(0, 0, 1, 0)
+		end
+
+		return wrap
+	end
+
+	function tbl9:CreateSection(parent, arg3, arg4)
+		local section = Instance.new("Frame")
+		section.BackgroundColor3 = Color3.fromRGB(12, 19, 14)
+		section.Size = UDim2.new(1, 0, 0, 60)
+		section.AutomaticSize = Enum.AutomaticSize.None
+		section.ClipsDescendants = false
+		section.Parent = parent
+		AddCorner(section, 14)
+		AddStroke(section, Color3.fromRGB(30, 48, 36), 0, 1)
+		AddPadding(section, 14, 14, 14, 16)
+
+		local layout = Instance.new("UIListLayout")
+		layout.Padding = UDim.new(0, 10)
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Parent = section
+
+		local head = Instance.new("Frame")
+		head.BackgroundTransparency = 1
+		head.Size = UDim2.new(1, 0, 0, arg4 and 44 or 28)
+		head.LayoutOrder = -1
+		head.Parent = section
+
+		local dot = Instance.new("Frame")
+		dot.Size = UDim2.fromOffset(8, 8)
+		dot.Position = UDim2.fromOffset(0, arg4 and 8 or 10)
+		dot.BackgroundColor3 = Accent1
+		dot.BorderSizePixel = 0
+		dot.Parent = head
+		AddCorner(dot, 4)
+
+		local title = AddLabel(head, arg3, 14, tbl1.Text, Enum.Font.GothamBold)
+		title.Position = UDim2.fromOffset(16, 0)
+		title.Size = UDim2.new(1, -16, 0, arg4 and 24 or 28)
+
+		if arg4 then
+			local sub = AddLabel(head, arg4, 10, tbl1.Muted, Enum.Font.GothamMedium)
+			sub.Position = UDim2.fromOffset(16, 23)
+			sub.Size = UDim2.new(1, -16, 0, 18)
+		end
+
+		tbl9.Sections = tbl9.Sections or {}
+		table.insert(tbl9.Sections, {section = section, layout = layout})
+
+		task.defer(function()
+			if section.Parent then
+				local necessary = math.max(MeasureOffsetBottom(section), layout.AbsoluteContentSize.Y / GetUIScale()) + 24
+				if necessary > 24 then
+					section.Size = UDim2.new(1, 0, 0, necessary)
+				end
+			end
+		end)
+
+		return section
+	end
+
+	function tbl9:CreateButton(parent, arg3)
+		local isToggle = arg3.IsToggle ~= false
+		local card = Instance.new("TextButton")
+		card.Name = arg3.Name or arg3.Title or "Button"
+		card.Text = ""
+		card.AutoButtonColor = false
+		card.Size = UDim2.new(1, 0, 0, 64)
+		card.BackgroundColor3 = tbl1.Card
+		card.BorderSizePixel = 0
+		card.Parent = parent
+		AddCorner(card, 12)
+		local stroke = AddStroke(card, tbl1.Stroke, 0, 1)
+
+		local iconTile = Instance.new("Frame")
+		iconTile.Size = UDim2.fromOffset(38, 38)
+		iconTile.Position = UDim2.fromOffset(13, 13)
+		iconTile.BackgroundColor3 = Color3.fromRGB(20, 34, 24)
+		iconTile.BorderSizePixel = 0
+		iconTile.Parent = card
+		AddCorner(iconTile, 11)
+		local tileStroke = AddStroke(iconTile, Accent1, 0.8, 1)
+		local icon = AddImage(iconTile, arg3.Icon or tbl.Sparkles, UDim2.fromOffset(20, 20), UDim2.fromOffset(9, 9))
+		icon.ImageColor3 = AccentSoft
+
+		local title = AddLabel(card, arg3.Title or "Button", 13, tbl1.Text, Enum.Font.GothamBold)
+		title.Position = UDim2.fromOffset(62, 12)
+		title.Size = UDim2.new(1, -128, 0, 20)
+
+		local desc = AddLabel(card, arg3.Description or "", 10, tbl1.Muted, Enum.Font.GothamMedium)
+		desc.Position = UDim2.fromOffset(62, 32)
+		desc.Size = UDim2.new(1, isToggle and -128 or -104, 0, 18)
+
+		local valueState = arg3.Default or false
+		local applyToggle
+
+		if isToggle then
+			local switch = Instance.new("Frame")
+			switch.Name = "Switch"
+			switch.AnchorPoint = Vector2.new(1, 0.5)
+			switch.Position = UDim2.new(1, -16, 0.5, 0)
+			switch.Size = UDim2.fromOffset(46, 24)
+			switch.BackgroundColor3 = Color3.fromRGB(30, 43, 34)
+			switch.BorderSizePixel = 0
+			switch.Parent = card
+			AddCorner(switch, 12)
+
+			local knob = Instance.new("Frame")
+			knob.Size = UDim2.fromOffset(16, 16)
+			knob.AnchorPoint = Vector2.new(0, 0.5)
+			knob.Position = UDim2.new(0, 4, 0.5, 0)
+			knob.BackgroundColor3 = Color3.fromRGB(150, 172, 156)
+			knob.BorderSizePixel = 0
+			knob.Parent = switch
+			AddCorner(knob, 8)
+
+			applyToggle = function(enabled)
+				if enabled then
+					func(switch, tweenInfo, {BackgroundColor3 = Accent2})
+					func(knob, tweenInfo, {Position = UDim2.new(1, -20, 0.5, 0), BackgroundColor3 = Color3.fromRGB(255, 255, 255)})
+					func(iconTile, tweenInfo, {BackgroundColor3 = Color3.fromRGB(22, 44, 28)})
+					func(tileStroke, tweenInfo, {Transparency = 0.25})
+				else
+					func(switch, tweenInfo, {BackgroundColor3 = Color3.fromRGB(30, 43, 34)})
+					func(knob, tweenInfo, {Position = UDim2.new(0, 4, 0.5, 0), BackgroundColor3 = Color3.fromRGB(150, 172, 156)})
+					func(iconTile, tweenInfo, {BackgroundColor3 = Color3.fromRGB(20, 34, 24)})
+					func(tileStroke, tweenInfo, {Transparency = 0.8})
+				end
+			end
+		else
+			local goBadge = Instance.new("Frame")
+			goBadge.AnchorPoint = Vector2.new(1, 0.5)
+			goBadge.Position = UDim2.new(1, -14, 0.5, 0)
+			goBadge.Size = UDim2.fromOffset(30, 30)
+			goBadge.BackgroundColor3 = Color3.fromRGB(20, 34, 24)
+			goBadge.BorderSizePixel = 0
+			goBadge.Parent = card
+			AddCorner(goBadge, 9)
+			AddStroke(goBadge, Accent1, 0.7, 1)
+			local chevron = AddLabel(goBadge, ">", 15, AccentSoft, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+			chevron.Size = UDim2.fromScale(1, 1)
+			chevron.TextYAlignment = Enum.TextYAlignment.Center
+		end
+
+		func1(card.MouseEnter, function()
+			func(card, tweenInfo, {BackgroundColor3 = Color3.fromRGB(22, 34, 26)})
+			func(stroke, tweenInfo, {Color = Accent1, Transparency = 0.55})
+		end)
+
+		func1(card.MouseLeave, function()
+			func(card, tweenInfo, {BackgroundColor3 = tbl1.Card})
+			func(stroke, tweenInfo, {Color = tbl1.Stroke, Transparency = 0})
+		end)
+
+		local buttonApi = {}
+
+		function buttonApi:SetState(newState)
+			valueState = newState and true or false
+			if applyToggle then
+				applyToggle(valueState)
+			end
+		end
+
+		function buttonApi:GetState()
+			return valueState
+		end
+
+		if valueState and applyToggle then
+			applyToggle(true)
+		end
+
+		func1(card.Activated, function()
+			if isToggle then
+				valueState = not valueState
+				if applyToggle then
+					applyToggle(valueState)
+				end
+			end
+			if arg3.Callback then
+				pcall(arg3.Callback, valueState)
+			end
+		end)
+
+		return buttonApi
+	end
+
+	function tbl9:CreateSlider(parent, arg3)
+		local minValue = arg3.Min or 0
+		local maxValue = arg3.Max or 100
+		local step = arg3.Step or 1
+		local currentValue = math.clamp(arg3.Default or minValue, minValue, maxValue)
+
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(1, 0, 0, 78)
+		card.BackgroundColor3 = tbl1.Card
+		card.BorderSizePixel = 0
+		card.Parent = parent
+		AddCorner(card, 12)
+		local stroke = AddStroke(card, tbl1.Stroke, 0, 1)
+
+		local title = AddLabel(card, arg3.Title or "Slider", 12, tbl1.Text, Enum.Font.GothamBold)
+		title.Position = UDim2.fromOffset(14, 9)
+		title.Size = UDim2.new(1, -100, 0, 20)
+
+		local valueBadge = Instance.new("Frame")
+		valueBadge.AnchorPoint = Vector2.new(1, 0)
+		valueBadge.Position = UDim2.new(1, -12, 0, 9)
+		valueBadge.Size = UDim2.fromOffset(58, 22)
+		valueBadge.BackgroundColor3 = Color3.fromRGB(18, 34, 24)
+		valueBadge.BorderSizePixel = 0
+		valueBadge.Parent = card
+		AddCorner(valueBadge, 8)
+		AddStroke(valueBadge, Accent1, 0.75, 1)
+		local valueText = AddLabel(valueBadge, "", 11, AccentSoft, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+		valueText.Size = UDim2.fromScale(1, 1)
+
+		local desc = AddLabel(card, arg3.Description or "", 9, tbl1.Muted, Enum.Font.GothamMedium)
+		desc.Position = UDim2.fromOffset(14, 29)
+		desc.Size = UDim2.new(1, -28, 0, 16)
+
+		local track = Instance.new("Frame")
+		track.Position = UDim2.new(0, 14, 1, -22)
+		track.Size = UDim2.new(1, -28, 0, 6)
+		track.BackgroundColor3 = Color3.fromRGB(30, 43, 34)
+		track.BorderSizePixel = 0
+		track.Parent = card
+		AddCorner(track, 3)
+
+		local fill = Instance.new("Frame")
+		fill.Size = UDim2.fromScale(0.5, 1)
+		fill.BackgroundColor3 = Accent1
+		fill.BorderSizePixel = 0
+		fill.Parent = track
+		AddCorner(fill, 3)
+		AddGradient(fill, Accent1, Accent2, 0)
+
+		local knob = Instance.new("Frame")
+		knob.AnchorPoint = Vector2.new(0.5, 0.5)
+		knob.Position = UDim2.fromScale(0.5, 0.5)
+		knob.Size = UDim2.fromOffset(16, 16)
+		knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		knob.BorderSizePixel = 0
+		knob.Parent = track
+		AddCorner(knob, 8)
+		AddStroke(knob, Accent1, 0.1, 2)
+
+		local hit = Instance.new("TextButton")
+		hit.Text = ""
+		hit.AutoButtonColor = false
+		hit.BackgroundTransparency = 1
+		hit.Position = UDim2.new(0, 14, 1, -30)
+		hit.Size = UDim2.new(1, -28, 0, 24)
+		hit.Parent = card
+
+		local function FormatValue(value)
+			if value % 1 == 0 then
+				return tostring(math.floor(value))
+			end
+			return string.format("%.1f", value)
+		end
+
+		local function ApplyValue(positionX, fireCallback)
+			local alpha = math.clamp((positionX - hit.AbsolutePosition.X) / math.max(hit.AbsoluteSize.X, 1), 0, 1)
+			local raw = minValue + (maxValue - minValue) * alpha
+			local stepped = math.floor(raw / step + 0.5) * step
+			currentValue = math.clamp(stepped, minValue, maxValue)
+			local ratio = (currentValue - minValue) / math.max(maxValue - minValue, 1)
+			fill.Size = UDim2.fromScale(ratio, 1)
+			knob.Position = UDim2.fromScale(ratio, 0.5)
+			valueText.Text = FormatValue(currentValue)
+			if fireCallback and arg3.Callback then
+				pcall(arg3.Callback, currentValue)
+			end
+		end
+
+		local initialRatio = (currentValue - minValue) / math.max(maxValue - minValue, 1)
+		fill.Size = UDim2.fromScale(initialRatio, 1)
+		knob.Position = UDim2.fromScale(initialRatio, 0.5)
+		valueText.Text = FormatValue(currentValue)
+
+		local dragging = false
+
+		func1(hit.InputBegan, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				ApplyValue(input.Position.X, true)
+				func(knob, tweenInfo, {Size = UDim2.fromOffset(19, 19)})
+			end
+		end)
+
+		func1(UserInputService.InputChanged, function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				ApplyValue(input.Position.X, true)
+			end
+		end)
+
+		func1(UserInputService.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if dragging then
+					dragging = false
+					func(knob, tweenInfo, {Size = UDim2.fromOffset(16, 16)})
+				end
+			end
+		end)
+
+		func1(card.MouseEnter, function()
+			func(stroke, tweenInfo, {Color = Accent1, Transparency = 0.55})
+		end)
+
+		func1(card.MouseLeave, function()
+			func(stroke, tweenInfo, {Color = tbl1.Stroke, Transparency = 0})
+		end)
+
+		return card
+	end
+
+	function tbl9:CreateDropdown(parent, arg3)
+		local options = arg3.Options or {}
+		local open = false
+
+		local card = Instance.new("Frame")
+		card.Name = "Dropdown_" .. (arg3.Title or "Option")
+		card.Size = UDim2.new(1, 0, 0, 64)
+		card.BackgroundColor3 = tbl1.Card
+		card.BorderSizePixel = 0
+		card.ClipsDescendants = true
+		card.Parent = parent
+		AddCorner(card, 12)
+		local stroke = AddStroke(card, tbl1.Stroke, 0, 1)
+
+		local title = AddLabel(card, arg3.Title or "Dropdown", 12, tbl1.Text, Enum.Font.GothamBold)
+		title.Position = UDim2.fromOffset(14, 9)
+		title.Size = UDim2.new(1, -28, 0, 20)
+
+		local selector = Instance.new("TextButton")
+		selector.Name = "DropButton"
+		selector.Text = ""
+		selector.AutoButtonColor = false
+		selector.Size = UDim2.new(1, -28, 0, 28)
+		selector.Position = UDim2.fromOffset(14, 31)
+		selector.BackgroundColor3 = Color3.fromRGB(12, 20, 15)
+		selector.Parent = card
+		AddCorner(selector, 8)
+		AddStroke(selector, Color3.fromRGB(38, 60, 44), 0, 1)
+
+		local selectedLabel = AddLabel(selector, arg3.Default or "Seleccionar...", 10, AccentSoft, Enum.Font.GothamMedium)
+		selectedLabel.Position = UDim2.fromOffset(10, 0)
+		selectedLabel.Size = UDim2.new(1, -36, 1, 0)
+
+		local chevron = AddImage(selector, tbl.Sliders, UDim2.fromOffset(13, 13), UDim2.new(1, -20, 0.5, -6.5))
+		chevron.ImageColor3 = tbl1.Muted
+
+		local optionHeight = 28
+		local optionGap = 2
+		local listHeight = #options * optionHeight + math.max(#options - 1, 0) * optionGap
+
+		local list = Instance.new("Frame")
+		list.Name = "OptionsContainer"
+		list.BackgroundTransparency = 1
+		list.ClipsDescendants = true
+		list.Position = UDim2.fromOffset(14, 66)
+		list.Size = UDim2.new(1, -28, 0, listHeight)
+		list.Parent = card
+
+		local listLayout = Instance.new("UIListLayout")
+		listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		listLayout.Padding = UDim.new(0, optionGap)
+		listLayout.Parent = list
+
+		local optionLabels = {}
+
+		local function SetOpen(state)
+			open = state
+			local height = open and (74 + listHeight) or 64
+			func(card, tweenInfo1, {Size = UDim2.new(1, 0, 0, height)})
+			func(chevron, tweenInfo1, {Rotation = open and 180 or 0})
+			if open then
+				func(stroke, tweenInfo1, {Color = Accent1, Transparency = 0.4})
+			else
+				func(stroke, tweenInfo1, {Color = tbl1.Stroke, Transparency = 0})
+			end
+		end
+
+		for index, option in ipairs(options) do
+			local optionButton = Instance.new("TextButton")
+			optionButton.Text = ""
+			optionButton.AutoButtonColor = false
+			optionButton.Size = UDim2.new(1, 0, 0, optionHeight)
+			optionButton.BackgroundColor3 = Color3.fromRGB(12, 20, 15)
+			optionButton.LayoutOrder = index
+			optionButton.Parent = list
+			AddCorner(optionButton, 6)
+
+			local optionLabel = AddLabel(optionButton, option.Name, 10, tbl1.Text, Enum.Font.GothamMedium)
+			optionLabel.Position = UDim2.fromOffset(10, 0)
+			optionLabel.Size = UDim2.new(1, -10, 1, 0)
+			optionLabels[index] = optionLabel
+
+			if option.Name == (arg3.Default or "") then
+				optionLabel.TextColor3 = AccentSoft
+			end
+
+			func1(optionButton.MouseEnter, function()
+				func(optionButton, tweenInfo, {BackgroundColor3 = Color3.fromRGB(22, 34, 25)})
+			end)
+
+			func1(optionButton.MouseLeave, function()
+				func(optionButton, tweenInfo, {BackgroundColor3 = Color3.fromRGB(12, 20, 15)})
+			end)
+
+			func1(optionButton.Activated, function()
+				selectedLabel.Text = option.Name
+				for _, label in ipairs(optionLabels) do
+					label.TextColor3 = tbl1.Text
+				end
+				optionLabel.TextColor3 = AccentSoft
+				SetOpen(false)
+				if arg3.Callback then
+					pcall(arg3.Callback, option.Value)
+				end
+			end)
+		end
+
+		func1(selector.MouseEnter, function()
+			func(selector, tweenInfo, {BackgroundColor3 = Color3.fromRGB(18, 30, 22)})
+		end)
+
+		func1(selector.MouseLeave, function()
+			func(selector, tweenInfo, {BackgroundColor3 = Color3.fromRGB(12, 20, 15)})
+		end)
+
+		func1(selector.Activated, function()
+			SetOpen(not open)
+		end)
+
+		return card
+	end
+
+	tbl9:CreateWindow()
+
+	-- ===== LOOP QUE MANTIENE EL SCROLL SIEMPRE AL DÍA =====
+	task.spawn(function()
+		while screenGui and screenGui.Parent do
+			local scale = GetUIScale()
+			for _, info in ipairs(tbl9.Sections) do
+				local s = info.section
+				if s and s.Parent then
+					local measured = MeasureOffsetBottom(s)
+					local byLayout = info.layout.AbsoluteContentSize.Y / scale
+					local necessary = math.max(measured, byLayout) + 24
+					if math.abs(s.Size.Y.Offset - necessary) > 1 then
+						s.Size = UDim2.new(1, 0, 0, necessary)
+					end
+				end
+			end
+			for _, tab in pairs(tbl9.Tabs) do
+				pcall(RefreshCanvas, tab.Page, tab.Layout)
+			end
+			task.wait(0.15)
+		end
+	end)
+
+	local Tabs = {
+		Player = tbl9:CreateTab("Player", "rbxassetid://119949544659034", "Jugador"),
+		Combat = tbl9:CreateTab("Combat", "rbxassetid://87144352307029", "Combate"),
+		Visual = tbl9:CreateTab("Visual", "rbxassetid://111545834461192", "Visuales"),
+		Autofarm = tbl9:CreateTab("Autofarm", "rbxassetid://131492848525143", "Autofarm"),
+		Remove = tbl9:CreateTab("Remove", "rbxassetid://140189920092418", "Eliminar"),
+	}
+
+	local Page = Tabs.Player.Page
+	tbl9:CreateLabel(Page, "Jugador", "Opciones de salto y ayuda en el mapa.")
+	tbl9:CreateDivider(Page, "Movimiento")
+	local Section = tbl9:CreateSection(Page, "Movimiento", "Habilidades físicas.")
+
+	tbl9:CreateButton(Section, {
+		Title = "Super Salto",
+		Description = "Saltas mas alto que los demas.",
+		Icon = "rbxassetid://120324504951286",
+		Default = tbl3.SuperJump,
+		Callback = function(value)
+			tbl3.SuperJump = value
+			local v1 = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+
+			if v1 then
+				v1.UseJumpPower = true
+				if value then
+					v1.JumpPower = 50
+				else
+					v1.JumpPower = v8 or 50
+				end
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section, {
+		Title = "Stamina Rapida",
+		Description = "Regeneracion rapida de la barra de stamina",
+		Icon = "rbxassetid://124496590373771",
+		Default = tbl3.InfiniteStamina,
+		Callback = function(value)
+			tbl3.InfiniteStamina = value
+			pcall(function()
+				LocalPlayer:SetAttribute("StaminaRegen", value and 5 or nil)
+			end)
+		end,
+	})
+
+	tbl9:CreateButton(Section, {
+		Title = "Sprint Infinito",
+		Description = "Corre infinitamente sin cansarte",
+		Icon = "rbxassetid://88401619016130",
+		Default = tbl3.SprintInfinito,
+		Callback = function(value)
+			func17(value)
+		end,
+	})
+
+	tbl9:CreateButton(Section, {
+		Title = "Gravedad",
+		Description = "Activa una gravedad personalizada para tu personaje.",
+		Icon = "rbxassetid://125673395695280",
+		Default = tbl3.Gravedad,
+		Callback = function(value)
+			tbl3.Gravedad = value
+			if value then
+				workspace.Gravity = tbl3.GravedadValor
+			else
+				workspace.Gravity = tbl4.OrigGravity
+			end
+		end,
+	})
+
+	tbl9:CreateSlider(Section, {
+		Title = "Gravedad",
+		Description = "Ajusta la gravedad de 1 a 30.",
+		Min = 1,
+		Max = 30,
+		Default = tbl3.GravedadValor,
+		Step = 1,
+		Callback = function(value)
+			tbl3.GravedadValor = value
+			if tbl3.Gravedad then
+				workspace.Gravity = value
+			end
+		end,
+	})
+
+	local Section1 = tbl9:CreateSection(Page, "Teleport", "Moverte por el mapa.")
+
+	tbl9:CreateButton(Section1, {
+		Title = "Volver donde moriste",
+		Description = "Te teletransporta al lugar exacto donde te eliminaron la ultima vez.",
+		Icon = "rbxassetid://138085898063966",
+		IsToggle = false,
+		Callback = function()
+			if tbl4.LastDeathCFrame then
+				func18(tbl4.LastDeathCFrame)
+			end
+		end,
+	})
+
+	local Page1 = Tabs.Combat.Page
+	tbl9:CreateLabel(Page1, "Combate", "Ayuda para apuntar de forma suave o directa.")
+	tbl9:CreateDivider(Page1, "Silent Aim")
+	local Section2 = tbl9:CreateSection(Page1, "Silent Aim", "Redirige tus disparos al enemigo.")
+	local CurrentCamera = workspace.CurrentCamera
+	local screenGui1
+	local frame1
+	local flag = false
+
+	local function func24()
+		if frame1 and frame1.Parent then
+			return
+		end
+
+		local playerGui = PlayerGui
+
+		pcall(function()
+			local ok, result = pcall(function()
+				return gethui()
+			end)
+			if ok and result then
+				playerGui = result
+			end
+		end)
+
+		local SB_SilentAimFOV = playerGui:FindFirstChild("SB_SilentAimFOV")
+
+		if SB_SilentAimFOV then
+			SB_SilentAimFOV:Destroy()
+		end
+
+		screenGui1 = Instance.new("ScreenGui")
+		screenGui1.Name = "SB_SilentAimFOV"
+		screenGui1.ResetOnSpawn = false
+		screenGui1.IgnoreGuiInset = true
+		screenGui1.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		screenGui1.Parent = playerGui
+		frame1 = Instance.new("Frame")
+		local frame1Ref = frame1
+		frame1Ref.Name = "FOV"
+		frame1Ref.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame1Ref.Position = UDim2.fromScale(0.5, 0.5)
+		frame1Ref.Size = UDim2.fromOffset(tbl3.SilentAimFOV * 2, tbl3.SilentAimFOV * 2)
+		frame1Ref.BackgroundTransparency = 1
+		frame1Ref.Visible = false
+		frame1Ref.Parent = screenGui1
+		Instance.new("UICorner", frame1).CornerRadius = UDim.new(1, 0)
+		local uIStroke = Instance.new("UIStroke")
+		uIStroke.Color = Color3.fromRGB(57, 255, 136)
+		uIStroke.Thickness = 1.5
+		uIStroke.Transparency = 0.25
+		uIStroke.Parent = frame1
+	end
+
+	local function func25()
+		CurrentCamera = workspace.CurrentCamera
+
+		if not CurrentCamera then
+			return nil
+		end
+
+		local v1 = CurrentCamera.ViewportSize / 2
+		local v6
+		local v2 = tbl3.SilentAimFOV or 180
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer and player.Character then
+				if not (tbl3.SilentAimTeamCheck and player.Team and LocalPlayer.Team and player.Team == LocalPlayer.Team) then
+					local Humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+					local v3 = player.Character:FindFirstChild("UpperTorso") or player.Character:FindFirstChild("Torso") or player.Character:FindFirstChild("HumanoidRootPart")
+
+					if Humanoid and Humanoid.Health > 0 and v3 then
+						local v4, v5 = CurrentCamera:WorldToViewportPoint(v3.Position)
+						if v5 and v4.Z > 0 then
+							local Magnitude = (Vector2.new(v4.X, v4.Y) - v1).Magnitude
+							if Magnitude < v2 then
+								v2 = Magnitude
+								v6 = player
+							end
+						end
+					end
+				end
+			end
+		end
+
+		return v6
+	end
+
+	local function func26(character)
+		local v1 = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("HumanoidRootPart")
+
+		if not v1 then
+			return nil
+		end
+
+		local Position = v1.Position
+		local CurrentCamera = workspace.CurrentCamera
+		local v2 = CurrentCamera and (CurrentCamera.CFrame.Position - Position).Unit or Vector3.new(0, 1, 0)
+
+		return {
+			{
+				{Normal = v2, Instance = character, Position = Position},
+				{Normal = v2, Instance = character, Position = Position + Vector3.new(0.05, -0.02, 0)},
+				{Normal = v2, Instance = character, Position = Position + Vector3.new(-0.04, -0.04, 0.02)},
+			},
+		}
+	end;
+
+	(function()
+		if flag then
+			return
+		end
+
+		local Send
+
+		pcall(function()
+			Send = ReplicatedStorage:WaitForChild("Remotes", 5):WaitForChild("Send", 5)
+		end)
+
+		if not Send or typeof(hookfunction) ~= "function" then
+			return
+		end
+
+		flag = true
+		local v1
+
+		v1 = hookfunction(Send.FireServer, function(arg1, ...)
+			local tbl = {...}
+
+			if tbl3.SilentAim and arg1 == Send and tbl[2] == "shoot_gun" then
+				local v2 = func25()
+				if v2 and v2.Character then
+					local v3 = func26(v2.Character)
+					if v3 then
+						tbl[5] = v3
+						local v4 = v2.Character:FindFirstChild("UpperTorso") or v2.Character:FindFirstChild("HumanoidRootPart")
+
+						if v4 and typeof(tbl[4]) == "CFrame" then
+							tbl[4] = CFrame.lookAt(tbl[4].Position, v4.Position)
+						end
+
+						return v1(arg1, table.unpack(tbl))
+					end
+				end
+			end
+
+			return v1(arg1, ...)
+		end)
+	end)()
+
+	func24()
+
+	RunService.RenderStepped:Connect(function()
+		if not frame1 then
+			return
+		end
+
+		local v1 = tbl3.SilentAim and tbl3.SilentAimShowFOV
+		frame1.Visible = v1
+
+		if v1 then
+			local v2 = tbl3.SilentAimFOV or 180
+			frame1.Size = UDim2.fromOffset(v2 * 2, v2 * 2)
+		end
+	end)
+
+	tbl9:CreateButton(Section2, {
+		Title = "Silent Aim",
+		Description = "Cuando disparas, las balas van solas al enemigo del circulo",
+		Icon = "rbxassetid://135691454830657",
+		Default = tbl3.SilentAim,
+		Callback = function(value)
+			tbl3.SilentAim = value
+			func24()
+
+			if frame1 then
+				frame1.Visible = value and tbl3.SilentAimShowFOV
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section2, {
+		Title = "Ver Circulo",
+		Description = "Muestra u oculta el circulo del Silent Aim",
+		Icon = "rbxassetid://92423141538813",
+		Default = tbl3.SilentAimShowFOV,
+		Callback = function(value)
+			tbl3.SilentAimShowFOV = value
+		end,
+	})
+
+	tbl9:CreateSlider(Section2, {
+		Title = "FOV",
+		Description = "Tamano del circulo (mas grande = mas alcance)",
+		Min = 50,
+		Max = 400,
+		Default = tbl3.SilentAimFOV,
+		Step = 5,
+		Callback = function(value)
+			tbl3.SilentAimFOV = value
+		end,
+	})
+
+	tbl9:CreateDivider(Page1, "Soft Aim")
+	local Section3 = tbl9:CreateSection(Page1, "Soft Aim", "Mira suave y disimulada.")
+
+	local Button = tbl9:CreateButton(Section3, {
+		Title = "Soft Aim",
+		Description = "Mueve tu camara despacio hacia el enemigo",
+		Icon = "rbxassetid://79532904035346",
+		Default = tbl3.SoftAim,
+		Callback = function(value)
+			tbl3.SoftAim = value
+			if value and tbl3.Aimbot then
+				tbl3.Aimbot = false
+				if Button1 then
+					Button1:SetState(false)
+				end
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section3, {
+		Title = "Ver Circulo",
+		Description = "Muestra u oculta el circulo de Soft Aim",
+		Icon = "rbxassetid://92423141538813",
+		Default = tbl3.SoftAimShowFOV,
+		Callback = function(value)
+			tbl3.SoftAimShowFOV = value
+		end,
+	})
+
+	tbl9:CreateSlider(Section3, {
+		Title = "FOV",
+		Description = "Tamano del circulo en pantalla",
+		Min = 40,
+		Max = 400,
+		Default = tbl3.SoftAimFOV,
+		Step = 5,
+		Callback = function(value)
+			tbl3.SoftAimFOV = value
+		end,
+	})
+
+	tbl9:CreateSlider(Section3, {
+		Title = "Suavidad",
+		Description = "Mas alto = mas lento. Mas bajo = mas rapido",
+		Min = 2,
+		Max = 40,
+		Default = tbl3.SoftAimSmooth,
+		Step = 1,
+		Callback = function(value)
+			tbl3.SoftAimSmooth = value
+		end,
+	})
+
+	tbl9:CreateDropdown(Section3, {
+		Title = "Forma del FOV",
+		Default = "Circulo",
+		Options = {
+			{Name = "Circulo", Value = "Circle"},
+			{Name = "Triangulo", Value = "Triangle"},
+			{Name = "Pentagono", Value = "Pentagon"},
+			{Name = "Hexagono", Value = "Hexagon"},
+			{Name = "Octagono", Value = "Octagon"},
+		},
+		Callback = function(value)
+			tbl3.SoftAimFOVShape = value
+		end,
+	})
+
+	tbl9:CreateDropdown(Section3, {
+		Title = "Donde apuntar",
+		Default = "Cabeza",
+		Options = {
+			{Name = "Cabeza", Value = "Head"},
+			{Name = "Pecho", Value = "UpperTorso"},
+			{Name = "Centro", Value = "HumanoidRootPart"},
+			{Name = "Cintura", Value = "LowerTorso"},
+		},
+		Callback = function(value)
+			tbl3.SoftAimPart = value
+		end,
+	})
+
+	tbl9:CreateButton(Section3, {
+		Title = "Color del Circulo",
+		Description = "Abrir selector de color",
+		Icon = "rbxassetid://140652626315365",
+		IsToggle = false,
+		Callback = function()
+			tbl9:ShowColorPicker("Color Soft Aim", tbl3.SoftAimFOVColor, function(softAimFOVColor)
+				tbl3.SoftAimFOVColor = softAimFOVColor
+			end, tbl3.SoftAimFOVRainbow, function(softAimFOVRainbow)
+				tbl3.SoftAimFOVRainbow = softAimFOVRainbow
+			end)
+		end,
+	})
+
+	tbl9:CreateDivider(Page1, "Aimbot")
+	local Section4 = tbl9:CreateSection(Page1, "Aimbot", "Mira automatica y rapida.")
+
+	Button1 = tbl9:CreateButton(Section4, {
+		Title = "Aimbot",
+		Description = "Engancha la camara al enemigo rapido",
+		Icon = "rbxassetid://79532904035346",
+		Default = tbl3.Aimbot,
+		Callback = function(value)
+			tbl3.Aimbot = value
+			if value and tbl3.SoftAim then
+				tbl3.SoftAim = false
+				if Button then
+					Button:SetState(false)
+				end
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section4, {
+		Title = "Ver Circulo",
+		Description = "Muestra u oculta el circulo de Aimbot",
+		Icon = "rbxassetid://92423141538813",
+		Default = tbl3.AimbotShowFOV,
+		Callback = function(value)
+			tbl3.AimbotShowFOV = value
+		end,
+	})
+
+	tbl9:CreateSlider(Section4, {
+		Title = "FOV",
+		Description = "Tamano del circulo en pantalla",
+		Min = 40,
+		Max = 500,
+		Default = tbl3.AimbotFOV,
+		Step = 5,
+		Callback = function(value)
+			tbl3.AimbotFOV = value
+		end,
+	})
+
+	tbl9:CreateSlider(Section4, {
+		Title = "Suavidad",
+		Description = "Mas bajo = mas instantaneo. Mas alto = mas suave",
+		Min = 1,
+		Max = 25,
+		Default = tbl3.AimbotSmooth,
+		Step = 1,
+		Callback = function(value)
+			tbl3.AimbotSmooth = value
+		end,
+	})
+
+	tbl9:CreateDropdown(Section4, {
+		Title = "Forma del FOV",
+		Default = "Circulo",
+		Options = {
+			{Name = "Circulo", Value = "Circle"},
+			{Name = "Triangulo", Value = "Triangle"},
+			{Name = "Pentagono", Value = "Pentagon"},
+			{Name = "Hexagono", Value = "Hexagon"},
+			{Name = "Octagono", Value = "Octagon"},
+		},
+		Callback = function(value)
+			tbl3.AimbotFOVShape = value
+		end,
+	})
+
+	tbl9:CreateDropdown(Section4, {
+		Title = "Donde apuntar",
+		Default = "Cabeza",
+		Options = {
+			{Name = "Cabeza", Value = "Head"},
+			{Name = "Pecho", Value = "UpperTorso"},
+			{Name = "Centro", Value = "HumanoidRootPart"},
+			{Name = "Cintura", Value = "LowerTorso"},
+		},
+		Callback = function(value)
+			tbl3.AimbotPart = value
+		end,
+	})
+
+	tbl9:CreateButton(Section4, {
+		Title = "Color del Circulo",
+		Description = "Abrir selector de color",
+		Icon = "rbxassetid://140652626315365",
+		IsToggle = false,
+		Callback = function()
+			tbl9:ShowColorPicker("Color Aimbot", tbl3.AimbotFOVColor, function(aimbotFOVColor)
+				tbl3.AimbotFOVColor = aimbotFOVColor
+			end, tbl3.AimbotFOVRainbow, function(aimbotFOVRainbow)
+				tbl3.AimbotFOVRainbow = aimbotFOVRainbow
+			end)
+		end,
+	})
+
+	tbl9:CreateDivider(Page1, "Ataque Automatico")
+	local Section5 = tbl9:CreateSection(Page1, "Ataque Automatico", "Armas blancas / melee.")
+	local Send
+	local v10
+	local tbl10 = {Fists = true}
+	local tbl11 = {}
+
+	pcall(function()
+		Send = ReplicatedStorage:WaitForChild("Remotes", 8):WaitForChild("Send", 8)
+	end)
+
+	pcall(function()
+		for _, v1 in ipairs(getgc(true)) do
+			if typeof(v1) == "table" and rawget(v1, "event") and rawget(v1, "func") then
+				v10 = v1
+				break
+			end
+		end
+	end)
+
+	pcall(function()
+		local melee = ReplicatedStorage:WaitForChild("Items", 5):WaitForChild("melee", 5)
+		if melee then
+			for _, child in ipairs(melee:GetChildren()) do
+				tbl10[child.Name] = true
+			end
+		end
+	end)
+
+	local function func27(arg1)
+		return arg1 and arg1:IsA("Tool") and tbl10[arg1.Name] == true
+	end
+
+	local function func28(arg1)
+		if not arg1 then
+			return nil
+		end
+
+		local Fists = arg1:FindFirstChild("Fists")
+
+		if Fists and Fists:IsA("Tool") then
+			return Fists
+		end
+
+		for _, child in ipairs(arg1:GetChildren()) do
+			if func27(child) then
+				return child
+			end
+		end
+
+		return nil
+	end
+
+	local function func29()
+		local Character = LocalPlayer.Character
+
+		if not Character then
+			return nil
+		end
+
+		for _, child in ipairs(Character:GetChildren()) do
+			if func27(child) then
+				return child
+			end
+		end
+
+		return nil
+	end
+
+	local function func30()
+		local v1 = func29()
+
+		if v1 then
+			return v1
+		end
+
+		local Character = LocalPlayer.Character
+		local v2 = Character and Character:FindFirstChildOfClass("Humanoid")
+
+		if not v2 then
+			return nil
+		end
+
+		local Backpack = LocalPlayer:FindFirstChild("Backpack")
+		local v3 = func28(Backpack) or func28(Character)
+
+		if v3 then
+			pcall(function()
+				v2:EquipTool(v3)
+			end)
+
+			task.wait(0.05)
+			return (func29())
+		end
+
+		return nil
+	end
+
+	local function func31(arg1, arg2, arg3)
+		if not Send or not arg1 or not arg2 or #arg2 == 0 then
+			return
+		end
+		pcall(function()
+			if v10 and type(v10.event) == "number" then
+				v10.event = v10.event + 1
+				Send:FireServer(v10.event, "melee_attack", arg1, arg2, arg3, 0.97)
+			else
+				Send:FireServer("melee_attack", arg1, arg2, arg3, 0.97)
+			end
+		end)
+	end
+
+	local function func32()
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer and player.Character then
+				local HumanoidRootPart = player.Character:FindFirstChild("HumanoidRootPart")
+				local Humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+
+				if HumanoidRootPart and Humanoid and Humanoid.Health > 0 then
+					tbl11[player] = tbl11[player] or {}
+					table.insert(tbl11[player], { t = os.clock(), p = HumanoidRootPart.Position })
+
+					while #tbl11[player] > 5 do
+						table.remove(tbl11[player], 1)
+					end
+				else
+					tbl11[player] = nil
+				end
+			end
+		end
+	end
+
+	local function func33(arg1, arg2)
+		local v1 = tbl11[arg1]
+
+		if not v1 or #v1 < 2 then
+			return arg2.Position
+		end
+
+		local v2 = v1[#v1 - 1]
+		local v3 = v1[#v1]
+		local v4 = v3.t - v2.t
+
+		if v4 <= 0 then
+			return arg2.Position
+		end
+
+		local v5 = (v3.p - v2.p) / v4
+		return arg2.Position + v5 * 0.08
+	end
+
+	local function func34(arg1, arg2)
+		local tbl = {}
+		local tbl1 = {}
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer and player.Character then
+				local v1 = player.Character:FindFirstChild("HumanoidRootPart") or player.Character.PrimaryPart
+				local Humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+				local Head = player.Character:FindFirstChild("Head")
+
+				if v1 and Humanoid and Humanoid.Health > 0 and Head then
+					if (v1.Position - arg2).Magnitude <= arg1 then
+						table.insert(tbl, player)
+						table.insert(tbl1, (func33(player, Head)))
+					end
+				end
+			end
+		end
+
+		return tbl, tbl1
+	end
+
+	local function func35(arg1, arg2)
+		local Position = arg1.Position
+		local vector3 = Vector3.new(arg2.X, Position.Y, arg2.Z)
+		return CFrame.lookAt(Position, vector3)
+	end
+
+	local function func36()
+		local Character = LocalPlayer.Character
+
+		if not Character then
+			return
+		end
+
+		local v1 = Character:FindFirstChild("HumanoidRootPart") or Character.PrimaryPart
+
+		if not v1 then
+			return
+		end
+
+		local v2 = func30()
+
+		if not v2 or v2.Parent ~= Character then
+			return
+		end
+
+		local v3, v4 = func34(tbl3.AutoAttackRadius or 18, v1.Position)
+
+		if #v3 == 0 then
+			return
+		end
+
+		local v5 = func35(v1, v4[1])
+		func31(v2, v3, v5)
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(0.18)
+			if tbl3.AutoAttack then
+				pcall(func32)
+				pcall(func36)
+			end
+		end
+	end)
+
+	tbl9:CreateButton(Section5, {
+		Title = "Ataque Automatico",
+		Description = "Ataca con armas blancas automaticamente (mejorado)",
+		Icon = "rbxassetid://123765308703711",
+		Default = tbl3.AutoAttack,
+		Callback = function(value)
+			tbl3.AutoAttack = value
+		end,
+	})
+
+	tbl9:CreateSlider(Section5, {
+		Title = "Radio de Ataque",
+		Description = "Distancia maxima para atacar (studs).",
+		Min = 1,
+		Max = 30,
+		Default = tbl3.AutoAttackRadius or 18,
+		Step = 1,
+		Callback = function(value)
+			tbl3.AutoAttackRadius = value
+		end,
+	})
+
+	tbl9:CreateDivider(Page1, "Under Map")
+	local Section6 = tbl9:CreateSection(Page1, "Under Map", "Funcional para PvP o esconderte")
+	local CFrame1
+	local flag1 = false
+
+	local function func37()
+		local Character = LocalPlayer.Character
+		return Character and Character:FindFirstChild("HumanoidRootPart")
+	end
+
+	-- ===== AUTO DEBAJO DEL MAPA =====
+	local UnderMapCarModel = nil
+	local UnderMapCarSurfaceY = nil
+	local UnderMapCarPlatform = nil
+	local UnderMapCarHandled = false
+	local UnderMapCarBusy = false
+
+	local function Func_CarSeat()
+		local Character = LocalPlayer.Character
+		local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+		local SeatPart = Humanoid and Humanoid.SeatPart
+		if SeatPart and SeatPart:IsA("BasePart") then
+			return SeatPart
+		end
+		return nil
+	end
+
+	local function Func_CarFromSeat(seat)
+		if not seat then
+			return nil
+		end
+		local model = seat:FindFirstAncestorOfClass("Model")
+		if not model or model == LocalPlayer.Character then
+			return nil
+		end
+		return model
+	end
+
+	local function Func_CarPlatform(x, z, topY)
+		if UnderMapCarPlatform and UnderMapCarPlatform.Parent then
+			UnderMapCarPlatform.CFrame = CFrame.new(x, topY - 2, z)
+			return UnderMapCarPlatform
+		end
+
+		local part = Instance.new("Part")
+		part.Name = "SB_UnderMapPlatform"
+		part.Anchored = true
+		part.CanCollide = true
+		part.CanTouch = false
+		part.CanQuery = false
+		part.Transparency = 1
+		part.Size = Vector3.new(4000, 4, 4000)
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Material = Enum.Material.SmoothPlastic
+		part.CFrame = CFrame.new(x, topY - 2, z)
+		part.Parent = workspace
+		UnderMapCarPlatform = part
+		return part
+	end
+
+	local function Func_CarDestroyPlatform()
+		if UnderMapCarPlatform then
+			pcall(function()
+				UnderMapCarPlatform:Destroy()
+			end)
+			UnderMapCarPlatform = nil
+		end
+	end
+
+	local function Func_CarBottomOffset(model)
+		local pivot = model:GetPivot()
+		local bottomOffset = -3
+
+		pcall(function()
+			local cf, size = model:GetBoundingBox()
+			bottomOffset = (cf.Position.Y - size.Y * 0.5) - pivot.Position.Y
+		end)
+
+		return bottomOffset
+	end
+
+	local function Func_CarGroundY(model, x, z, fallbackY)
+		local guess = fallbackY or 0
+		local params = RaycastParams.new()
+
+		pcall(function()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+		end)
+
+		local filter = {}
+
+		if model then
+			table.insert(filter, model)
+		end
+
+		if UnderMapCarPlatform then
+			table.insert(filter, UnderMapCarPlatform)
+		end
+
+		if LocalPlayer.Character then
+			table.insert(filter, LocalPlayer.Character)
+		end
+
+		params.FilterDescendantsInstances = filter
+		params.IgnoreWater = true
+
+		local origin = Vector3.new(x, guess + 30, z)
+		local result = workspace:Raycast(origin, Vector3.new(0, -500, 0), params)
+
+		if result and result.Position.Y > guess - 40 then
+			return result.Position.Y
+		end
+
+		return guess
+	end
+
+	local function Func_CarMoveSmooth(model, targetPivot)
+		local lockList = {}
+
+		for _, d in ipairs(model:GetDescendants()) do
+			if d:IsA("BasePart") then
+				table.insert(lockList, {part = d, anchored = d.Anchored})
+
+				pcall(function()
+					d.Anchored = true
+				end)
+			end
+		end
+
+		local startPivot = model:GetPivot()
+		local total = (targetPivot.Position - startPivot.Position).Magnitude
+		local steps = math.max(1, math.ceil(total / 1.2))
+
+		for i = 1, steps do
+			local pivot = startPivot:Lerp(targetPivot, i / steps)
+
+			pcall(function()
+				model:PivotTo(pivot)
+			end)
+
+			task.wait(0.03)
+		end
+
+		pcall(function()
+			model:PivotTo(targetPivot)
+		end)
+
+		for _, info in ipairs(lockList) do
+			if info.part and info.part.Parent then
+				pcall(function()
+					info.part.Anchored = info.anchored
+				end)
+			end
+		end
+
+		pcall(function()
+			for _, d in ipairs(model:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.AssemblyLinearVelocity = Vector3.zero
+					d.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+		end)
+	end
+
+	local function Func_CarGoUnder(model, depth)
+		if not model or not model.Parent then
+			return false
+		end
+
+		depth = depth or tbl3.UnderMapDepth or 20
+
+		local pivot = model:GetPivot()
+		local bottomOffset = Func_CarBottomOffset(model)
+		local bottomY = pivot.Position.Y + bottomOffset
+
+		UnderMapCarModel = model
+		UnderMapCarSurfaceY = bottomY
+
+		pcall(function()
+			Func_CarPlatform(pivot.Position.X, pivot.Position.Z, bottomY - depth)
+		end)
+
+		pcall(function()
+			model:PivotTo(pivot - Vector3.new(0, depth, 0))
+		end)
+
+		pcall(function()
+			for _, descendant in ipairs(model:GetDescendants()) do
+				if descendant:IsA("BasePart") then
+					descendant.AssemblyLinearVelocity = Vector3.zero
+					descendant.AssemblyAngularVelocity = Vector3.zero
+				end
+			end
+		end)
+
+		local hrp = func37()
+		if hrp then
+			pcall(function()
+				hrp.Anchored = false
+			end)
+		end
+
+		UnderMapCarHandled = true
+		return true
+	end
+
+	local function Func_CarBringUp()
+		local model = UnderMapCarModel
+
+		UnderMapCarHandled = false
+
+		if not model or not model.Parent then
+			UnderMapCarModel = nil
+			UnderMapCarSurfaceY = nil
+			UnderMapCarBusy = false
+			Func_CarDestroyPlatform()
+			return
+		end
+
+		UnderMapCarBusy = true
+
+		local entryBottomY = UnderMapCarSurfaceY or model:GetPivot().Position.Y
+
+		task.spawn(function()
+			local pivot = model:GetPivot()
+			local bottomOffset = Func_CarBottomOffset(model)
+			local groundY = Func_CarGroundY(model, pivot.Position.X, pivot.Position.Z, entryBottomY)
+			local targetPivot = CFrame.new(pivot.Position.X, groundY - bottomOffset + 0.5, pivot.Position.Z) * pivot.Rotation
+
+			Func_CarMoveSmooth(model, targetPivot)
+
+			UnderMapCarModel = nil
+			UnderMapCarSurfaceY = nil
+			UnderMapCarBusy = false
+			Func_CarDestroyPlatform()
+		end)
+	end
+
+	local function func38()
+		local v1 = func37()
+
+		if not v1 then
+			return false
+		end
+
+		local depth = tbl3.UnderMapDepth or 20
+		CFrame1 = v1.CFrame
+
+		-- Si estas sentado en un auto, bajamos el auto y no el personaje
+		local model = Func_CarFromSeat(Func_CarSeat())
+
+		if model then
+			if UnderMapCarHandled and UnderMapCarModel == model then
+				tbl3.UnderMap = true
+				return true
+			end
+
+			UnderMapCarHandled = false
+
+			pcall(function()
+				v1.Anchored = false
+			end)
+
+			if Func_CarGoUnder(model, depth) then
+				tbl3.UnderMap = true
+				return true
+			end
+		end
+
+		local v2 = CFrame1.Position - Vector3.new(0, depth, 0)
+
+		pcall(function()
+			v1.Anchored = false
+			v1.AssemblyLinearVelocity = Vector3.zero
+			v1.AssemblyAngularVelocity = Vector3.zero
+			v1.CFrame = CFrame.new(v2) * (CFrame1 - CFrame1.Position)
+			v1.Anchored = true
+		end)
+
+		tbl3.UnderMap = true
+		return true
+	end
+
+	local function func39()
+		local v1 = func37()
+		local hadCar = UnderMapCarHandled and UnderMapCarModel ~= nil
+
+		if hadCar then
+			Func_CarBringUp()
+		elseif v1 and CFrame1 then
+			pcall(function()
+				v1.Anchored = false
+				v1.AssemblyLinearVelocity = Vector3.zero
+				v1.AssemblyAngularVelocity = Vector3.zero
+				v1.CFrame = CFrame1
+			end)
+		end
+
+		tbl3.UnderMap = false
+		CFrame1 = nil
+	end
+
+	-- Si activaste el "Debajo del Mapa" a pie y despues te subis a un auto, el auto baja solo
+	task.spawn(function()
+		while true do
+			task.wait(0.15)
+
+			if not screenGui or not screenGui.Parent then
+				break
+			end
+
+			if UnderMapCarBusy then
+				-- esperando que el auto termine de volver
+			elseif tbl3.UnderMap then
+				local model = Func_CarFromSeat(Func_CarSeat())
+
+				if model then
+					if not UnderMapCarHandled then
+						Func_CarGoUnder(model, tbl3.UnderMapDepth or 20)
+					elseif UnderMapCarModel and UnderMapCarModel ~= model then
+						Func_CarBringUp()
+					end
+				end
+			elseif UnderMapCarHandled and UnderMapCarModel then
+				Func_CarBringUp()
+			end
+		end
+	end)
+
+	-- ===== RECOGER COSAS TIRADAS MIENTRAS ESTAS DEBAJO DEL MAPA =====
+	local PickupCooldown = {}
+
+	local function Func_TryPickupItem(item, myRoot, zone)
+		local fired = false
+
+		for _, d in ipairs(item:GetDescendants()) do
+			if d:IsA("ProximityPrompt") and d.Enabled then
+				if type(fireproximityprompt) == "function" then
+					local ok = pcall(function()
+						fireproximityprompt(d, 0)
+					end)
+
+					if not ok then
+						pcall(function()
+							fireproximityprompt(d)
+						end)
+					end
+
+					fired = true
+				end
+			end
+		end
+
+		if fired then
+			return true
+		end
+
+		for _, d in ipairs(item:GetDescendants()) do
+			if d:IsA("ClickDetector") and d.Enabled then
+				if type(fireclickdetector) == "function" then
+					pcall(function()
+						fireclickdetector(d)
+					end)
+					fired = true
+				end
+			end
+		end
+
+		if fired then
+			return true
+		end
+
+		-- Ultimo recurso: simular toque (para juegos que recogen caminando encima)
+		if zone and myRoot and type(firetouchinterest) == "function" then
+			pcall(function()
+				firetouchinterest(myRoot, zone, 0)
+				firetouchinterest(myRoot, zone, 1)
+			end)
+		end
+
+		return false
+	end
+
+	local function Func_UnderMapPickupTick()
+		if not tbl3.UnderMap or not tbl3.UnderMapPickup then
+			return
+		end
+
+		if not UnderMapCarHandled and not CFrame1 then
+			return
+		end
+
+		local myRoot = func37()
+		if not myRoot then
+			return
+		end
+
+		local myPos = myRoot.Position
+		local list = {}
+
+		local folder = workspace:FindFirstChild("DroppedItems")
+		if folder then
+			for _, child in ipairs(folder:GetChildren()) do
+				table.insert(list, child)
+			end
+		end
+
+		for _, child in ipairs(workspace:GetChildren()) do
+			if child ~= folder and child:IsA("Model") and child:FindFirstChild("PickUpZone", true) then
+				table.insert(list, child)
+			end
+		end
+
+		for _, item in ipairs(list) do
+			if item:IsA("Model") and not item:GetAttribute("Locked") then
+				local zone = item:FindFirstChild("PickUpZone", true) or item:FindFirstChildWhichIsA("BasePart", true)
+
+				if zone then
+					local dx = zone.Position.X - myPos.X
+					local dz = zone.Position.Z - myPos.Z
+					local flat = math.sqrt(dx * dx + dz * dz)
+					local dy = math.abs(zone.Position.Y - myPos.Y)
+
+					if flat <= 14 and dy <= 140 then
+						local last = PickupCooldown[item]
+
+						if not last or (os.clock() - last) >= 1 then
+							PickupCooldown[item] = os.clock()
+							pcall(Func_TryPickupItem, item, myRoot, zone)
+						end
+					end
+				end
+			end
+		end
+
+		for k in pairs(PickupCooldown) do
+			if not k.Parent then
+				PickupCooldown[k] = nil
+			end
+		end
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+
+			if not screenGui or not screenGui.Parent then
+				break
+			end
+
+			pcall(Func_UnderMapPickupTick)
+		end
+	end)
+
+	local Button2 = tbl9:CreateButton(Section6, {
+		Title = "Snap",
+		Description = "Ir debajo del mapa (Experimental)",
+		Icon = "rbxassetid://6031097226",
+		Default = tbl3.UnderMap,
+		Callback = function(value)
+			if value then
+				if not func38() then
+					tbl3.UnderMap = false
+					if Button2 then
+						Button2:SetState(false)
+					end
+				end
+			else
+				func39()
+			end
+		end,
+	})
+
+	tbl9:CreateSlider(Section6, {
+		Title = "Profundidad",
+		Description = "Studs debajo de tu posicion actual (1-30).",
+		Min = 1,
+		Max = 30,
+		Default = tbl3.UnderMapDepth,
+		Step = 1,
+		Callback = function(value)
+			tbl3.UnderMapDepth = value
+			if tbl3.UnderMap then
+				if UnderMapCarModel and UnderMapCarHandled and not UnderMapCarBusy and UnderMapCarModel.Parent then
+					local model = UnderMapCarModel
+
+					task.spawn(function()
+						UnderMapCarBusy = true
+						local pivot = model:GetPivot()
+						local bottomOffset = Func_CarBottomOffset(model)
+						local surfaceY = UnderMapCarSurfaceY or (pivot.Position.Y + (tbl3.UnderMapDepth or 20))
+						local groundY = Func_CarGroundY(model, pivot.Position.X, pivot.Position.Z, surfaceY)
+						local platformTop = groundY - value
+
+						if UnderMapCarPlatform and UnderMapCarPlatform.Parent then
+							UnderMapCarPlatform.CFrame = CFrame.new(pivot.Position.X, platformTop - 2, pivot.Position.Z)
+						end
+
+						local targetPivot = CFrame.new(pivot.Position.X, platformTop - bottomOffset, pivot.Position.Z) * pivot.Rotation
+						Func_CarMoveSmooth(model, targetPivot)
+						UnderMapCarBusy = false
+					end)
+				elseif CFrame1 then
+					local v1 = func37()
+					if v1 then
+						local v2 = CFrame1.Position - Vector3.new(0, value, 0)
+						pcall(function()
+							v1.CFrame = CFrame.new(v2) * (CFrame1 - CFrame1.Position)
+							v1.Anchored = true
+						end)
+					end
+				end
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section6, {
+		Title = "Recoger cosas abajo del mapa",
+		Description = "Recoge los items tirados que esten cerca mientras estas debajo del mapa.",
+		Icon = "rbxassetid://79335733735718",
+		Default = tbl3.UnderMapPickup,
+		Callback = function(value)
+			tbl3.UnderMapPickup = value
+		end,
+	})
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, 0, 0, 58)
+	frame.BackgroundColor3 = tbl1.Card
+	frame.BorderSizePixel = 0
+	frame.Parent = Section6
+	func19(frame, 9)
+	func20(frame, tbl1.Stroke, 0, 1)
+	local v4 = func23(frame, "Cambiar tecla de activacion ( PC )", 11, tbl1.Text, Enum.Font.GothamBold)
+	v4.Position = UDim2.fromOffset(12, 8)
+	v4.Size = UDim2.new(1, -90, 0, 18)
+	local v5 = func23(frame, "Click en la tecla y presiona una nueva", 9, tbl1.Muted, Enum.Font.GothamMedium)
+	v5.Position = UDim2.fromOffset(12, 28)
+	v5.Size = UDim2.new(1, -90, 0, 16)
+	local textButton = Instance.new("TextButton")
+	textButton.Name = "UnderMapKeyBox"
+	textButton.Size = UDim2.fromOffset(48, 32)
+	textButton.Position = UDim2.new(1, -60, 0.5, -16)
+	textButton.BackgroundColor3 = Color3.fromRGB(10, 32, 20)
+	textButton.BorderSizePixel = 0
+	textButton.AutoButtonColor = false
+	textButton.Font = Enum.Font.GothamBold
+	textButton.TextSize = 14
+	textButton.TextColor3 = tbl1.PurpleSoft
+	textButton.Text = tbl3.UnderMapKey and tbl3.UnderMapKey.Name or "E"
+	textButton.Parent = frame
+	func19(textButton, 8)
+	local v6 = func20(textButton, tbl1.Purple2, 0.35, 1.5)
+
+	textButton.MouseButton1Click:Connect(function()
+		if flag1 then
+			return
+		end
+
+		flag1 = true
+		textButton.Text = "..."
+		v5.Text = "Presiona cualquier tecla..."
+		v6.Color = tbl1.Purple
+		v6.Transparency = 0
+		local connection
+
+		connection = UserInputService.InputBegan:Connect(function(input, _)
+			if input.UserInputType ~= Enum.UserInputType.Keyboard then
+				return
+			end
+
+			if input.KeyCode == Enum.KeyCode.Unknown then
+				return
+			end
+
+			tbl3.UnderMapKey = input.KeyCode
+			textButton.Text = input.KeyCode.Name
+			v5.Text = "Click en la tecla y presiona una nueva"
+			v6.Color = tbl1.Purple2
+			v6.Transparency = 0.35
+			flag1 = false
+
+			if connection then
+				connection:Disconnect()
+			end
+		end)
+	end)
+
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed or flag1 then
+			return
+		end
+
+		if input.UserInputType ~= Enum.UserInputType.Keyboard then
+			return
+		end
+
+		if input.KeyCode ~= tbl3.UnderMapKey then
+			return
+		end
+
+		if tbl3.UnderMap then
+			func39()
+			if Button2 then
+				Button2:SetState(false)
+			end
+		elseif func38() then
+			if Button2 then
+				Button2:SetState(true)
+			end
+		end
+	end)
+
+	LocalPlayer.CharacterAdded:Connect(function()
+		if tbl3.UnderMap then
+			tbl3.UnderMap = false
+			CFrame1 = nil
+
+			if Button2 then
+				Button2:SetState(false)
+			end
+		end
+	end)
+
+	-- ===== BOTON FLOTANTE "SNAP" (arriba a la izquierda) =====
+	local UnderMapFloaty
+	local UnderMapFloatStroke
+	local UnderMapFloatDot
+
+	local function Func_RefreshUnderMapFloaty()
+		if not UnderMapFloaty or not UnderMapFloaty.Parent then
+			return
+		end
+
+		local active = tbl3.UnderMap and true or false
+		UnderMapFloatStroke.Color = active and tbl1.Purple or tbl1.Purple2
+		UnderMapFloatStroke.Transparency = active and 0 or 0.35
+		UnderMapFloatDot.BackgroundColor3 = active and tbl1.Purple or Color3.fromRGB(52, 84, 62)
+		UnderMapFloatDot.BackgroundTransparency = active and 0 or 0.25
+	end
+
+	local function Func_CreateUnderMapFloaty()
+		if UnderMapFloaty and UnderMapFloaty.Parent then
+			return
+		end
+
+		local btn = Instance.new("TextButton")
+		btn.Name = "UnderMapFloatyBtn"
+		btn.Text = ""
+		btn.AutoButtonColor = false
+		btn.Active = true
+		btn.AnchorPoint = Vector2.new(0, 0)
+		btn.Position = UDim2.new(0, 10, 0, 62)
+		btn.Size = UDim2.fromOffset(96, 44)
+		btn.BackgroundColor3 = tbl1.Panel
+		btn.ZIndex = 50
+		btn.Parent = screenGui
+		func19(btn, 14)
+		UnderMapFloatStroke = func20(btn, tbl1.Purple2, 0.35, 1.5)
+		local logo = func22(btn, LOGO_THUMB, UDim2.fromOffset(26, 26), UDim2.fromOffset(10, 9))
+		logo.Name = "Logo"
+		logo.ZIndex = 51
+		Func_ApplyLogo(logo)
+
+		local snapLabel = Instance.new("TextLabel")
+		snapLabel.Name = "SnapLabel"
+		snapLabel.BackgroundTransparency = 1
+		snapLabel.Text = "Snap"
+		snapLabel.TextColor3 = tbl1.Text
+		snapLabel.TextSize = 15
+		snapLabel.Font = Enum.Font.GothamBold
+		snapLabel.TextXAlignment = Enum.TextXAlignment.Left
+		snapLabel.Position = UDim2.fromOffset(42, 0)
+		snapLabel.Size = UDim2.new(1, -48, 1, -2)
+		snapLabel.ZIndex = 51
+		snapLabel.Parent = btn
+
+		local dot = Instance.new("Frame")
+		dot.Name = "ActiveDot"
+		dot.AnchorPoint = Vector2.new(1, 1)
+		dot.Position = UDim2.new(1, -5, 1, -5)
+		dot.Size = UDim2.fromOffset(10, 10)
+		dot.BackgroundColor3 = Color3.fromRGB(52, 84, 62)
+		dot.BorderSizePixel = 0
+		dot.ZIndex = 52
+		dot.Parent = btn
+		func19(dot, 5)
+		UnderMapFloatDot = dot
+		UnderMapFloaty = btn
+
+		func1(btn.MouseEnter, function()
+			func(btn, tweenInfo, {Size = UDim2.fromOffset(100, 46)})
+		end)
+
+		func1(btn.MouseLeave, function()
+			func(btn, tweenInfo, {Size = UDim2.fromOffset(96, 44)})
+		end)
+
+		func1(btn.MouseButton1Down, function()
+			func(btn, tweenInfo, {BackgroundColor3 = tbl1.CardHover})
+		end)
+
+		func1(btn.MouseButton1Up, function()
+			func(btn, tweenInfo, {BackgroundColor3 = tbl1.Panel})
+		end)
+
+		func1(btn.Activated, function()
+			if tbl3.UnderMap then
+				func39()
+				if Button2 then
+					Button2:SetState(false)
+				end
+			else
+				if func38() then
+					if Button2 then
+						Button2:SetState(true)
+					end
+				else
+					tbl3.UnderMap = false
+					if Button2 then
+						Button2:SetState(false)
+					end
+				end
+			end
+
+			Func_RefreshUnderMapFloaty()
+		end)
+
+		Func_RefreshUnderMapFloaty()
+	end
+
+	Func_CreateUnderMapFloaty()
+
+	func1(RunService.RenderStepped, function()
+		Func_RefreshUnderMapFloaty()
+	end)
+
+	local Page2 = Tabs.Visual.Page
+	tbl9:CreateLabel(Page2, "Visuales", "Ver jugadores detras de paredes y mejoras del mapa.")
+	tbl9:CreateDivider(Page2, "ESP")
+	local Section7 = tbl9:CreateSection(Page2, "ESP", "Ver a traves de las paredes.")
+
+	tbl9:CreateButton(Section7, {
+		Title = "Ver Jugadores",
+		Description = "Ver jugadores/enemigos a traves de las paredes.",
+		Icon = "rbxassetid://78032763246209",
+		Default = tbl3.ESPPlayers,
+		Callback = function(value)
+			tbl3.ESPPlayers = value
+		end,
+	})
+
+	tbl9:CreateButton(Section7, {
+		Title = "Ver Nombres",
+		Description = "Muestra el nombre de cada jugador. Funciona aunque la caja del ESP este apagada.",
+		Icon = "rbxassetid://115802506829292",
+		Default = tbl3.ESPNames,
+		Callback = function(value)
+			tbl3.ESPNames = value
+		end,
+	})
+
+	tbl9:CreateButton(Section7, {
+		Title = "Ver Esqueleto de Jugadores",
+		Description = "Dibuja lineas con la forma del cuerpo (brazos, piernas y torso) de los demás.",
+		Icon = "rbxassetid://128632166110674",
+		Default = tbl3.ESPSkeleton,
+		Callback = function(value)
+			tbl3.ESPSkeleton = value
+		end,
+	})
+
+	local tbl12 = {}
+	local v11
+	local tbl13 = {}
+
+	local tbl14 = {
+		Common = Color3.fromRGB(220, 220, 220),
+		Uncommon = Color3.fromRGB(99, 255, 52),
+		Rare = Color3.fromRGB(51, 170, 255),
+		Epic = Color3.fromRGB(237, 44, 255),
+		Legendary = Color3.fromRGB(255, 150, 0),
+		Omega = Color3.fromRGB(255, 20, 51),
+	}
+
+	local function func40()
+		local ok, result = pcall(function()
+			return gethui()
+		end)
+
+		if ok and result then
+			return result
+		end
+
+		return LocalPlayer:WaitForChild("PlayerGui")
+	end
+
+	local DroppedItemESP_Container = func40():FindFirstChild("DroppedItemESP_Container")
+
+	if not DroppedItemESP_Container then
+		DroppedItemESP_Container = Instance.new("Folder")
+		DroppedItemESP_Container.Name = "DroppedItemESP_Container"
+		DroppedItemESP_Container.Parent = func40()
+	end
+
+	local function func41(arg1)
+		if not arg1 then
+			return nil
+		end
+
+		if type(arg1) == "number" or type(arg1) == "string" and tonumber(arg1) then
+			return "rbxassetid://" .. tostring(arg1)
+		end
+
+		if type(arg1) == "string" and (arg1:find("rbxassetid://") or arg1:find("http")) then
+			return arg1
+		end
+
+		return nil
+	end
+
+	pcall(function()
+		local Items = ReplicatedStorage:FindFirstChild("Items")
+
+		if not Items then
+			return
+		end
+
+		for _, child in ipairs(Items:GetChildren()) do
+			for _, child1 in ipairs(child:GetChildren()) do
+				local v1 = child1:GetAttribute("DisplayName") or child1.Name
+				local v2 = child1:GetAttribute("RarityName") or "Common"
+				local v3 = func41(child1:GetAttribute("ImageId"))
+
+				if not v3 then
+					local Handle = child1:FindFirstChild("Handle")
+					if Handle then
+						if Handle:IsA("MeshPart") and Handle.TextureID ~= "" then
+							v3 = func41(Handle.TextureID)
+						else
+							local SpecialMesh = Handle:FindFirstChildOfClass("SpecialMesh")
+							if SpecialMesh and SpecialMesh.TextureId ~= "" then
+								v3 = func41(SpecialMesh.TextureId)
+							end
+						end
+					end
+				end
+
+				tbl13[string.lower(child1.Name)] = {Name = v1, Rarity = v2, ImageId = v3 or "rbxassetid://7072725737"}
+			end
+		end
+	end)
+
+	local function func42(arg1)
+		local v1 = arg1:FindFirstChild("PickUpZone") or arg1:FindFirstChildWhichIsA("BasePart") or arg1.PrimaryPart
+
+		if not v1 then
+			return nil
+		end
+
+		local v2 = string.lower(arg1.Name) == "money"
+		local v3 = tbl13[string.lower(arg1.Name)]
+		local v4 = v2 and Color3.fromRGB(50, 255, 50) or (v3 and tbl14[v3.Rarity] or Color3.fromRGB(220, 220, 220))
+		local v5 = v3 and v3.ImageId or "rbxassetid://7072725737"
+		local v6 = v2 and "Money" or (v3 and v3.Name or arg1.Name)
+		local v7 = arg1:GetAttribute("Amount") or 1
+		local billboardGui = Instance.new("BillboardGui")
+		billboardGui.Name = "DroppedESP_" .. arg1.Name
+		billboardGui.Adornee = v1
+		billboardGui.Size = UDim2.new(0, 160, 0, 22)
+		billboardGui.StudsOffset = Vector3.new(0, 2, 0)
+		billboardGui.AlwaysOnTop = true
+		billboardGui.MaxDistance = math.huge
+		billboardGui.Parent = DroppedItemESP_Container
+		local frame = Instance.new("Frame")
+		frame.Name = "Main"
+		frame.Size = UDim2.new(1, 0, 1, 0)
+		frame.BackgroundTransparency = 1
+		frame.Parent = billboardGui
+		local uIListLayout = Instance.new("UIListLayout")
+		uIListLayout.FillDirection = Enum.FillDirection.Horizontal
+		uIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		uIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		uIListLayout.Padding = UDim.new(0, 4)
+		uIListLayout.Parent = frame
+
+		if not v2 then
+			local frame1 = Instance.new("Frame")
+			frame1.Name = "IconFrame"
+			frame1.Size = UDim2.new(0, 20, 0, 20)
+			frame1.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+			frame1.BackgroundTransparency = 0.1
+			frame1.BorderSizePixel = 0
+			frame1.LayoutOrder = 1
+			frame1.Parent = frame
+			local uIStroke = Instance.new("UIStroke")
+			uIStroke.Color = v4
+			uIStroke.Thickness = 1.2
+			uIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			uIStroke.Parent = frame1
+			local imageLabel = Instance.new("ImageLabel")
+			imageLabel.Size = UDim2.new(1, -4, 1, -4)
+			imageLabel.Position = UDim2.new(0, 2, 0, 2)
+			imageLabel.BackgroundTransparency = 1
+			imageLabel.Image = v5
+			imageLabel.Parent = frame1
+		end
+
+		local frame2 = Instance.new("Frame")
+		frame2.Name = "Badge"
+		frame2.AutomaticSize = Enum.AutomaticSize.X
+		frame2.Size = UDim2.new(0, 0, 0, 20)
+		frame2.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+		frame2.BackgroundTransparency = 0.15
+		frame2.BorderSizePixel = 0
+		frame2.LayoutOrder = 2
+		frame2.Parent = frame
+		local uIStroke1 = Instance.new("UIStroke")
+		uIStroke1.Color = v4
+		uIStroke1.Thickness = 1.2
+		uIStroke1.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		uIStroke1.Parent = frame2
+		local uIPadding = Instance.new("UIPadding")
+		uIPadding.PaddingLeft = UDim.new(0, 6)
+		uIPadding.PaddingRight = UDim.new(0, 6)
+		uIPadding.Parent = frame2
+		local textLabel = Instance.new("TextLabel")
+		textLabel.Name = "TextInfo"
+		textLabel.AutomaticSize = Enum.AutomaticSize.X
+		textLabel.Size = UDim2.new(0, 0, 1, 0)
+		textLabel.BackgroundTransparency = 1
+		textLabel.Font = Enum.Font.RobotoMono
+		textLabel.TextSize = 11
+		textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+		textLabel.Text = (v7 > 1 and v6 .. " x" .. tostring(v7) or v6) .. " [0m]"
+		textLabel.Parent = frame2
+		return billboardGui
+	end
+
+	local function func43()
+		if v11 then
+			v11:Disconnect()
+			v11 = nil
+		end
+
+		for k, v1 in pairs(tbl12) do
+			if v1 and v1.Parent then
+				v1:Destroy()
+			end
+			tbl12[k] = nil
+		end
+
+		tbl3.ESPDroppedItems = false
+	end
+
+	local function func44()
+		if v11 then
+			return
+		end
+
+		tbl3.ESPDroppedItems = true
+
+		v11 = RunService.RenderStepped:Connect(function()
+			if not tbl3.ESPDroppedItems then
+				return
+			end
+
+			for k, v1 in pairs(tbl12) do
+				if not k or not k.Parent then
+					if v1 and v1.Parent then
+						v1:Destroy()
+					end
+					tbl12[k] = nil
+				end
+			end
+
+			local DroppedItems = workspace:FindFirstChild("DroppedItems")
+
+			if not DroppedItems then
+				return
+			end
+
+			local v2 = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+
+			for _, child in ipairs(DroppedItems:GetChildren()) do
+				if child:IsA("Model") and not child:GetAttribute("Locked") then
+					local v3 = child:FindFirstChild("PickUpZone") or child:FindFirstChildWhichIsA("BasePart") or child.PrimaryPart
+					if v3 then
+						local v4 = tbl12[child]
+
+						if not v4 or not v4.Parent then
+							local v5 = func42(child)
+							v4 = v5
+							tbl12[child] = v5
+						end
+
+						if v4 then
+							v4.Enabled = true
+							if v2 then
+								local v6 = math.floor((v3.Position - v2.Position).Magnitude)
+								local v7 = string.lower(child.Name) == "money"
+								local v8 = tbl13[string.lower(child.Name)]
+								local v9 = v7 and "Money" or (v8 and v8.Name or child.Name)
+								local v10 = child:GetAttribute("Amount") or 1
+								local Main = v4:FindFirstChild("Main")
+								local v11 = Main and Main:FindFirstChild("Badge")
+								local v12 = v11 and v11:FindFirstChild("TextInfo")
+
+								if v12 then
+									v12.Text = (v10 > 1 and v9 .. " x" .. tostring(v10) or v9) .. " [" .. tostring(v6) .. "m]"
+								end
+							end
+						end
+					end
+				end
+			end
+		end)
+	end
+
+	tbl9:CreateButton(Section7, {
+		Title = "Ver Items Dropeados",
+		Description = "Ver todos los items dropeados del mapa a tiempo real",
+		Icon = "rbxassetid://79335733735718",
+		Default = tbl3.ESPDroppedItems,
+		Callback = function(value)
+			if value then
+				func44()
+			else
+				func43()
+			end
+		end,
+	})
+
+	local tbl15 = {}
+	local tbl16 = {}
+	local tbl17 = {}
+	local tbl18 = {}
+	local flag2 = false
+
+	local tbl19 = {
+		Common = Color3.fromRGB(255, 255, 255),
+		Uncommon = Color3.fromRGB(99, 255, 52),
+		Rare = Color3.fromRGB(51, 170, 255),
+		Epic = Color3.fromRGB(237, 44, 255),
+		Legendary = Color3.fromRGB(255, 150, 0),
+		Omega = Color3.fromRGB(255, 20, 51),
+	}
+
+	local function func45(arg1)
+		for _, child in ipairs(arg1:GetChildren()) do
+			if child:IsA("Tool") then
+				local Handle = child:FindFirstChild("Handle")
+				local v1 = child:GetAttribute("DisplayName") or child.Name
+				local v2 = child:GetAttribute("ItemId") or child:GetAttribute("Id") or child.Name
+				local v3 = child:GetAttribute("RarityName") or "Common"
+				local v4 = child:GetAttribute("ImageId") or "rbxassetid://7072725737"
+				local v5
+
+				if Handle then
+					local SpecialMesh = Handle:FindFirstChildOfClass("SpecialMesh")
+					if SpecialMesh and SpecialMesh.MeshId ~= "" then
+						v5 = SpecialMesh.MeshId .. (SpecialMesh.TextureId or "") .. "_RARITY_" .. v3
+					elseif Handle:IsA("MeshPart") and Handle.MeshId ~= "" then
+						v5 = Handle.MeshId .. (Handle.TextureID or "") .. "_RARITY_" .. v3
+					end
+				end
+
+				if not v5 and v2 and v2 ~= "" and v2 ~= child.Name then
+					v5 = "ITEMID_" .. v2 .. "_RARITY_" .. v3
+				end
+
+				tbl15[v5 or "NAME_" .. v1 .. "_" .. child.Name .. "_RARITY_" .. v3] = {Name = v1, Rarity = v3, ImageId = v4, ToolName = child.Name}
+			end
+		end
+	end
+
+	pcall(function()
+		local v1 = ReplicatedStorage:FindFirstChild("Items") or ReplicatedStorage:WaitForChild("Items", 5)
+		if v1 then
+			for _, v2 in ipairs({"gun", "melee", "throwable", "consumable", "farming", "misc", "rod", "fish"}) do
+				local v3 = v1:FindFirstChild(v2)
+				if v3 then
+					func45(v3)
+				end
+			end
+		end
+	end)
+
+	local function func46(arg1)
+		local Handle = arg1:FindFirstChild("Handle")
+		local v1 = arg1:GetAttribute("DisplayName") or arg1.Name
+		local v2 = arg1:GetAttribute("ItemId") or arg1:GetAttribute("Id") or arg1.Name
+		local v3 = arg1:GetAttribute("RarityName") or "Common"
+
+		if Handle then
+			local SpecialMesh = Handle:FindFirstChildOfClass("SpecialMesh")
+
+			if SpecialMesh and SpecialMesh.MeshId ~= "" then
+				return SpecialMesh.MeshId .. (SpecialMesh.TextureId or "") .. "_RARITY_" .. v3
+			end
+
+			if Handle:IsA("MeshPart") and Handle.MeshId ~= "" then
+				return Handle.MeshId .. (Handle.TextureID or "") .. "_RARITY_" .. v3
+			end
+		end
+
+		if v2 and v2 ~= "" and v2 ~= arg1.Name then
+			return "ITEMID_" .. v2 .. "_RARITY_" .. v3
+		end
+
+		return "NAME_" .. v1 .. "_" .. arg1.Name .. "_RARITY_" .. v3
+	end
+
+	local function func47(arg1)
+		if not arg1 or not arg1:IsA("Tool") then
+			return nil
+		end
+		return tbl15[func46(arg1)]
+	end
+
+	local function func48(player)
+		local tbl = {}
+		local Character = player.Character
+
+		for _, v1 in ipairs({"Backpack", "StarterGear", "StarterPack"}) do
+			local v2 = player:FindFirstChild(v1)
+			if v2 then
+				for _, child in ipairs(v2:GetChildren()) do
+					if child:IsA("Tool") and child.Name ~= "Fists" then
+						table.insert(tbl, child)
+					end
+				end
+			end
+		end
+
+		if Character then
+			for _, child1 in ipairs(Character:GetChildren()) do
+				if child1:IsA("Tool") and child1.Name ~= "Fists" then
+					table.insert(tbl, child1)
+				end
+			end
+		end
+
+		return tbl
+	end
+
+	local function func49(arg1)
+		if tbl16[arg1] then
+			pcall(function()
+				tbl16[arg1]:Destroy()
+			end)
+			tbl16[arg1] = nil
+		end
+	end
+
+	local function func50(player)
+		func49(player)
+
+		if not tbl3.ESPInventories then
+			return
+		end
+
+		local Character = player.Character
+
+		if not Character then
+			return
+		end
+
+		local HumanoidRootPart = Character:FindFirstChild("HumanoidRootPart")
+
+		if not HumanoidRootPart then
+			return
+		end
+
+		local v1 = func48(player)
+		local tbl = {}
+
+		for _, v2 in ipairs(v1) do
+			local v3 = func47(v2)
+			if v3 then
+				table.insert(tbl, v3)
+			end
+		end
+
+		if #tbl == 0 then
+			return
+		end
+
+		local v4 = #tbl * 30 - 4
+		local billboardGui = Instance.new("BillboardGui")
+		billboardGui.Name = "InvESP_" .. player.Name
+		billboardGui.Adornee = HumanoidRootPart
+		billboardGui.Size = UDim2.new(0, v4 + 16, 0, 30)
+		billboardGui.StudsOffset = Vector3.new(0, 5, 0)
+		billboardGui.AlwaysOnTop = true
+		billboardGui.ResetOnSpawn = false
+		billboardGui.Parent = Character
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.new(1, 0, 1, 0)
+		frame.Position = UDim2.new(0, 0, 0, 0)
+		frame.BackgroundTransparency = 1
+		frame.Parent = billboardGui
+		local uIListLayout = Instance.new("UIListLayout")
+		uIListLayout.FillDirection = Enum.FillDirection.Horizontal
+		uIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		uIListLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		uIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		uIListLayout.Padding = UDim.new(0, 4)
+		uIListLayout.Parent = frame
+
+		for i, v5 in ipairs(tbl) do
+			local v6 = tbl19[v5.Rarity] or Color3.fromRGB(255, 255, 255)
+			local frame1 = Instance.new("Frame")
+			frame1.Size = UDim2.new(0, 26, 0, 26)
+			frame1.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+			frame1.BackgroundTransparency = 0.2
+			frame1.LayoutOrder = i
+			frame1.Parent = frame
+			Instance.new("UICorner", frame1).CornerRadius = UDim.new(0, 5)
+			local uIStroke = Instance.new("UIStroke")
+			uIStroke.Color = v6
+			uIStroke.Thickness = 1.8
+			uIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			uIStroke.Parent = frame1
+			local imageLabel = Instance.new("ImageLabel")
+			imageLabel.Size = UDim2.new(1, -4, 1, -4)
+			imageLabel.Position = UDim2.new(0, 2, 0, 2)
+			imageLabel.BackgroundTransparency = 1
+			imageLabel.Image = v5.ImageId
+			imageLabel.ScaleType = Enum.ScaleType.Fit
+			imageLabel.Parent = frame1
+		end
+
+		tbl16[player] = billboardGui
+	end
+
+	local function func51(arg1)
+		if tbl17[arg1] then
+			pcall(function()
+				tbl17[arg1]:Disconnect()
+			end)
+			tbl17[arg1] = nil
+		end
+
+		local function func()
+			if tbl3.ESPInventories then
+				func50(arg1)
+			end
+		end
+
+		local Backpack = arg1:FindFirstChild("Backpack")
+
+		if Backpack then
+			tbl17[arg1] = Backpack.ChildAdded:Connect(function()
+				task.wait(0.1)
+				func()
+			end)
+			Backpack.ChildRemoved:Connect(function()
+				task.wait(0.1)
+				func()
+			end)
+		end
+	end
+
+	local function func52(arg1)
+		func49(arg1)
+		if tbl17[arg1] then
+			pcall(function()
+				tbl17[arg1]:Disconnect()
+			end)
+			tbl17[arg1] = nil
+		end
+	end
+
+	local function func53()
+		for _, player in ipairs(Players:GetPlayers()) do
+			func52(player)
+		end
+		for k in pairs(tbl16) do
+			func52(k)
+		end
+	end
+
+	local function func54()
+		tbl3.ESPInventories = true
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= LocalPlayer then
+				if player.Character then
+					func50(player)
+					func51(player)
+				end
+				if not tbl18[player] then
+					tbl18[player] = player.CharacterAdded:Connect(function()
+						task.wait(0.5)
+						if tbl3.ESPInventories then
+							func50(player)
+							func51(player)
+						end
+					end)
+				end
+			end
+		end
+
+		if not flag2 then
+			flag2 = true
+			task.spawn(function()
+				while tbl3.ESPInventories do
+					task.wait(1.5)
+
+					if not tbl3.ESPInventories then
+						break
+					end
+
+					for _, player in ipairs(Players:GetPlayers()) do
+						if player ~= LocalPlayer and player.Character then
+							func50(player)
+						end
+					end
+				end
+				flag2 = false
+			end)
+		end
+	end
+
+	local function func55()
+		tbl3.ESPInventories = false
+		func53()
+	end
+
+	if not _G._SB_InvPlayerAdded then
+		_G._SB_InvPlayerAdded = Players.PlayerAdded:Connect(function(player)
+			if player == LocalPlayer then
+				return
+			end
+			tbl18[player] = player.CharacterAdded:Connect(function()
+				task.wait(0.5)
+				if tbl3.ESPInventories then
+					func50(player)
+					func51(player)
+				end
+			end)
+		end)
+		Players.PlayerRemoving:Connect(function(player)
+			func52(player)
+			if tbl18[player] then
+				pcall(function()
+					tbl18[player]:Disconnect()
+				end)
+				tbl18[player] = nil
+			end
+		end)
+	end
+
+	tbl9:CreateButton(Section7, {
+		Title = "Ver Inventarios",
+		Description = "Ver inventarios de los demas jugadores",
+		Icon = "rbxassetid://117589225473403",
+		Default = tbl3.ESPInventories,
+		Callback = function(value)
+			if value then
+				func54()
+			else
+				func55()
+			end
+		end,
+	})
+
+	local uDim2 = UDim2.new(0, 10, 0, 10)
+	local v12
+
+	local function func56(arg1)
+		if arg1:IsA("BasePart") then
+			return arg1
+		end
+
+		if arg1:IsA("Model") then
+			return arg1.PrimaryPart or arg1:FindFirstChildWhichIsA("BasePart", true)
+		end
+
+		return nil
+	end
+
+	local function func57(arg1)
+		if arg1.Name ~= "Safe" then
+			return
+		end
+
+		local v1 = func56(arg1)
+
+		if not v1 then
+			return
+		end
+
+		if v1:FindFirstChild("Safe_ESP") then
+			return
+		end
+
+		local billboardGui = Instance.new("BillboardGui")
+		billboardGui.Name = "Safe_ESP"
+		billboardGui.Adornee = v1
+		billboardGui.Size = uDim2
+		billboardGui.AlwaysOnTop = true
+		billboardGui.ExtentsOffset = Vector3.new(0, 2, 0)
+		local imageLabel = Instance.new("ImageLabel")
+		imageLabel.Name = "Icon"
+		imageLabel.Size = UDim2.new(1, 0, 1, 0)
+		imageLabel.BackgroundTransparency = 1
+		imageLabel.Image = "rbxassetid://115879134681827"
+		imageLabel.Parent = billboardGui
+		billboardGui.Parent = v1
+	end
+
+	local function func58()
+		if v12 then
+			v12:Disconnect()
+			v12 = nil
+		end
+		for _, descendant in ipairs(workspace:GetDescendants()) do
+			local v1 = func56(descendant)
+			if v1 then
+				local Safe_ESP = v1:FindFirstChild("Safe_ESP")
+				if Safe_ESP then
+					Safe_ESP:Destroy()
+				end
+			end
+		end
+	end
+
+	tbl9:CreateButton(Section7, {
+		Title = "Ver Almacenamientos",
+		Description = "Ver todas las cajas fuertes de todo el mapa",
+		Icon = "rbxassetid://115879134681827",
+		Default = false,
+		Callback = function(value)
+			if value then
+				for _, descendant in ipairs(workspace:GetDescendants()) do
+					func57(descendant)
+				end
+				v12 = workspace.DescendantAdded:Connect(function(descendant)
+					func57(descendant)
+				end)
+			else
+				func58()
+			end
+		end,
+	})
+
+	local uDim21 = UDim2.new(0, 50, 0, 50)
+	local uDim22 = UDim2.new(0, 20, 0, 20)
+	local v13
+
+	local function func59(adornee)
+		if not adornee:IsA("BasePart") or adornee:FindFirstChild("ESP_Billboard") then
+			return
+		end
+
+		local billboardGui = Instance.new("BillboardGui")
+		billboardGui.Name = "ESP_Billboard"
+		billboardGui.Adornee = adornee
+		billboardGui.Size = uDim21
+		billboardGui.StudsOffset = Vector3.new(0, 3, 0)
+		billboardGui.AlwaysOnTop = true
+		local imageLabel = Instance.new("ImageLabel")
+		imageLabel.Name = "ESP_Image"
+		imageLabel.Size = UDim2.new(1, 0, 1, 0)
+		imageLabel.BackgroundTransparency = 1
+		imageLabel.Image = "rbxassetid://75802427826962"
+		imageLabel.Parent = billboardGui
+		local imageLabel1 = Instance.new("ImageLabel")
+		imageLabel1.Name = "ESP_Badge"
+		imageLabel1.Size = uDim22
+		imageLabel1.AnchorPoint = Vector2.new(1, 0)
+		imageLabel1.Position = UDim2.new(1, 2, 0, -2)
+		imageLabel1.BackgroundTransparency = 1
+		imageLabel1.Image = "rbxassetid://71722118135407"
+		imageLabel1.ZIndex = 2
+		imageLabel1.Parent = billboardGui
+		billboardGui.Parent = adornee
+	end
+
+	local function func60()
+		if v13 then
+			v13:Disconnect()
+			v13 = nil
+		end
+		for _, descendant in ipairs(workspace:GetDescendants()) do
+			if descendant.Name == "Meshes/at_Cube.002 (2)" then
+				local ESP_Billboard = descendant:FindFirstChild("ESP_Billboard")
+				if ESP_Billboard then
+					ESP_Billboard:Destroy()
+				end
+			end
+		end
+	end
+
+	tbl9:CreateButton(Section7, {
+		Title = "Ver Cajeros",
+		Description = "Marca la ubicacion de cada cajero automatico del mapa",
+		Icon = "rbxassetid://71722118135407",
+		Default = false,
+		Callback = function(value)
+			if value then
+				for _, descendant in ipairs(workspace:GetDescendants()) do
+					if descendant.Name == "Meshes/at_Cube.002 (2)" then
+						func59(descendant)
+					end
+				end
+				v13 = workspace.DescendantAdded:Connect(function(descendant)
+					if descendant.Name == "Meshes/at_Cube.002 (2)" then
+						func59(descendant)
+					end
+				end)
+			else
+				func60()
+			end
+		end,
+	})
+
+	local Section8 = tbl9:CreateSection(Page2, "Ambiente", "Vista limpia y rendimiento.")
+
+	tbl9:CreateButton(Section8, {
+		Title = "Quitar Niebla del Mapa",
+		Description = "Borra toda la niebla para que puedas ver super claro a larga distancia.",
+		Icon = "rbxassetid://86319196334489",
+		Default = tbl3.NoFog,
+		Callback = function(value)
+			tbl3.NoFog = value
+			if not value then
+				Lighting.FogEnd = tbl4.OrigFogEnd
+				Lighting.FogStart = tbl4.OrigFogStart
+
+				if tbl4.OrigAtmosphere then
+					tbl4.OrigAtmosphere.Parent = Lighting
+				end
+			end
+		end,
+	})
+
+	tbl9:CreateSlider(Section8, {
+		Title = "Zoom de Camara (FOV)",
+		Description = "Aumenta el angulo de vision para ver mas espacio a tus costados.",
+		Min = 50,
+		Max = 120,
+		Default = tbl3.CameraFOV,
+		Step = 1,
+		Callback = function(value)
+			tbl3.CameraFOV = value
+			if workspace.CurrentCamera then
+				workspace.CurrentCamera.FieldOfView = value
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section8, {
+		Title = "Quitar Lag (Optimizar)",
+		Description = "Elimina basura del mapa entre otros.",
+		Icon = "rbxassetid://99491557009012",
+		IsToggle = false,
+		Callback = function()
+			local tbl = {
+				Tree = true,
+				Palms1 = true,
+				bush2 = true,
+				StreetLight2 = true,
+				Fence = true,
+				Generator = true,
+				PalmsTall = true,
+				Enclosured = true,
+				PowerLines = true,
+				DecidTree = true,
+			}
+
+			pcall(function()
+				Lighting.GlobalShadows = false
+				Lighting.FogEnd = 9000000000
+				Lighting.FogStart = 0
+				Lighting.Brightness = 2
+				local Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+
+				if Atmosphere then
+					Atmosphere:Destroy()
+				end
+
+				for _, child in ipairs(Lighting:GetChildren()) do
+					if
+						child:IsA("BloomEffect")
+						or child:IsA("BlurEffect")
+						or child:IsA("SunRaysEffect")
+						or child:IsA("DepthOfFieldEffect")
+						or child:IsA("ColorCorrectionEffect")
+					then
+						child.Enabled = false
+					end
+				end
+			end)
+
+			for _, descendant in ipairs(workspace:GetDescendants()) do
+				pcall(function()
+					if tbl[descendant.Name] then
+						descendant:Destroy()
+						return
+					end
+					if descendant:IsA("BasePart") then
+						descendant.Material = Enum.Material.SmoothPlastic
+						descendant.CastShadow = false
+					elseif descendant:IsA("Decal") or descendant:IsA("Texture") then
+						descendant.Transparency = 1
+					elseif
+						descendant:IsA("ParticleEmitter")
+						or descendant:IsA("Trail")
+						or descendant:IsA("Smoke")
+						or descendant:IsA("Fire")
+						or descendant:IsA("Sparkles")
+					then
+						descendant.Enabled = false
+					elseif
+						descendant:IsA("PointLight")
+						or descendant:IsA("SpotLight")
+						or descendant:IsA("SurfaceLight")
+					then
+						descendant.Enabled = false
+					end
+				end)
+			end
+
+			if not _G._SB_AntiLagDescendantConn then
+				_G._SB_AntiLagDescendantConn = workspace.DescendantAdded:Connect(function(descendant)
+					if tbl[descendant.Name] then
+						task.defer(function()
+							pcall(function()
+								descendant:Destroy()
+							end)
+						end)
+					end
+				end)
+			end
+		end,
+	})
+
+	local Page3 = Tabs.Autofarm.Page
+	tbl9:CreateLabel(Page3, "Autofarm", "Farms automaticos del mapa.")
+	tbl9:CreateDivider(Page3, "Trabajos")
+	local Section9 = tbl9:CreateSection(Page3, "Conserje", "Limpieza de charcos y movimiento.")
+
+	local function func61()
+		local Character = LocalPlayer.Character
+		return Character and Character:FindFirstChild("HumanoidRootPart")
+	end
+
+	local function func62()
+		local Character = LocalPlayer.Character
+		return Character and Character:FindFirstChildOfClass("Humanoid")
+	end
+
+	local function func63(arg1)
+		if arg1:IsA("BasePart") then
+			return arg1
+		end
+
+		if arg1:IsA("Model") then
+			return arg1.PrimaryPart or arg1:FindFirstChildWhichIsA("BasePart", true)
+		end
+
+		return arg1:FindFirstChildWhichIsA("BasePart", true)
+	end
+
+	local function func64(arg1)
+		return arg1 and arg1.Parent and arg1.Transparency < 0.85
+	end
+
+	local function func65()
+		local tbl = {}
+
+		for _, descendant in ipairs(workspace:GetDescendants()) do
+			if descendant.Name == "SmallPuddle" or descendant.Name == "LargePuddle" then
+				local v1 = func63(descendant)
+				if v1 and func64(v1) then
+					table.insert(
+						tbl,
+						{name = descendant.Name, part = v1, waitTime = descendant.Name == "LargePuddle" and 10.2 or 5.2}
+					)
+				end
+			end
+		end
+
+		return tbl
+	end
+
+	local function func66(arg1, arg2)
+		local Path = PathfindingService:CreatePath({
+			AgentRadius = 2,
+			AgentHeight = 5,
+			AgentCanJump = true,
+			AgentCanClimb = false,
+			WaypointSpacing = 4,
+			Costs = {Water = 20},
+		})
+
+		if not pcall(function()
+			Path:ComputeAsync(arg1, arg2)
+		end) or Path.Status ~= Enum.PathStatus.Success then
+			return nil
+		end
+
+		return Path:GetWaypoints()
+	end
+
+	local function func67(arg1)
+		local v1 = func62()
+		local v2 = func61()
+
+		if not v1 or not v2 or not arg1 then
+			return false
+		end
+
+		local v3 = arg1.Position + Vector3.new(0, 1, 0)
+		local v4 = func66(v2.Position, v3)
+
+		if not v4 or #v4 == 0 then
+			v1:MoveTo(v3)
+			local v5 = os.clock()
+
+			while os.clock() - v5 < 12 do
+				if not tbl3.PuddleFarm then
+					return false
+				end
+
+				local v6 = func61()
+				local v7 = func62()
+
+				if not v6 or not v7 then
+					return false
+				end
+
+				if not func64(arg1) then
+					return false
+				end
+
+				if (v6.Position - arg1.Position).Magnitude <= 4 then
+					return true
+				end
+
+				if os.clock() - v5 > 2 then
+					v7.Jump = true
+					local v8 = v6.CFrame.RightVector * (math.random() > 0.5 and 5 or -5)
+					v7:MoveTo(v6.Position + v8)
+					task.wait(0.4)
+					v7:MoveTo(v3)
+				end
+
+				task.wait(0.15)
+			end
+
+			local v9 = func61()
+			return v9 and (v9.Position - arg1.Position).Magnitude <= 4
+		end
+
+		local v10 = os.clock()
+
+		for _, v11 in ipairs(v4) do
+			if not tbl3.PuddleFarm then
+				return false
+			end
+
+			if os.clock() - v10 > 35 then
+				return false
+			end
+
+			if not func64(arg1) then
+				return false
+			end
+
+			local v12 = func62()
+			local v13 = func61()
+			local v14 = v13
+
+			if not v12 or not v13 then
+				return false
+			end
+
+			if v11.Action == Enum.PathWaypointAction.Jump then
+				v12.Jump = true
+			end
+
+			v12:MoveTo(v11.Position)
+			local v15 = os.clock()
+
+			while os.clock() - v15 < 8 do
+				if not tbl3.PuddleFarm then
+					return false
+				end
+
+				v14 = func61()
+				local v16 = func62()
+
+				if not v14 or not v16 then
+					return false
+				end
+
+				if (v14.Position - v11.Position).Magnitude <= 3.5 then
+					break
+				end
+
+				if os.clock() - v15 > 3.5 then
+					v16.Jump = true
+					local v17 = func66(v14.Position, v3)
+
+					if v17 and #v17 > 0 then
+						return func67(arg1)
+					end
+
+					local v18 = v14.CFrame.RightVector * (math.random() > 0.5 and 6 or -6)
+					v16:MoveTo(v14.Position + v18)
+					task.wait(0.45)
+					v16:MoveTo(v11.Position)
+					v15 = os.clock()
+				end
+
+				task.wait(0.12)
+			end
+
+			if (v14.Position - arg1.Position).Magnitude <= 4 then
+				return true
+			end
+		end
+
+		local v19 = func61()
+		return v19 ~= nil and (v19.Position - arg1.Position).Magnitude <= 4
+	end
+
+	local function func68(arg1, arg2)
+		local v1 = os.clock()
+
+		while os.clock() - v1 < arg2 do
+			if not tbl3.PuddleFarm then
+				return false
+			end
+
+			if not arg1 or not arg1.Parent or not func64(arg1) then
+				return true
+			end
+
+			task.wait(0.2)
+		end
+
+		return not func64(arg1)
+	end
+
+	task.spawn(function()
+		while true do
+			local wait = task.wait
+			wait(0.25)
+			wait = not tbl3.PuddleFarm
+
+			if not wait then
+				wait = func61
+				wait = wait()
+				local v1 = func62()
+
+				if wait and v1 and not (v1.Health <= 0) then
+					local v2 = func65()
+					if #v2 == 0 then
+						task.wait(1.5)
+					else
+						table.sort(v2, function(a, b)
+							return (a.part.Position - wait.Position).Magnitude < (b.part.Position - wait.Position).Magnitude
+						end)
+
+						local v3 = v2[1]
+						local v4 = func67(v3.part)
+
+						if tbl3.PuddleFarm then
+							if not v4 then
+								task.wait(0.4)
+							else
+								local v5 = func61()
+
+								if v5 and func62() then
+									func62():MoveTo(v5.Position)
+								end
+
+								func68(v3.part, v3.waitTime + 2)
+								task.wait(0.35)
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	tbl9:CreateButton(Section9, {
+		Title = "AutoFarm Charcos",
+		Description = "Limpia los charcos cercanos sin que hagas nada",
+		Icon = "rbxassetid://87113348083355",
+		Default = tbl3.PuddleFarm,
+		Callback = function(value)
+			tbl3.PuddleFarm = value
+			if not value then
+				local v1 = func62()
+				local v2 = func61()
+
+				if v1 and v2 then
+					pcall(function()
+						v1:MoveTo(v2.Position)
+					end)
+				end
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section9, {
+		Title = "Moverte Rapido",
+		Description = "Velocidad de movimiento",
+		Icon = "rbxassetid://88401619016130",
+		Default = tbl3.FastMove,
+		Callback = function(value)
+			tbl3.FastMove = value
+			func17(value)
+		end,
+	})
+
+	local Page4 = Tabs.Remove.Page
+	tbl9:CreateLabel(Page4, "Eliminar", "Remover objetos molestos del mapa.")
+	tbl9:CreateDivider(Page4, "Limpieza de Mapa")
+	local Section10 = tbl9:CreateSection(Page4, "Eliminar Objetos", "Remueve modelos especificos del mapa.")
+
+	tbl9:CreateButton(Section10, {
+		Title = "Eliminar Puertas",
+		Description = "Elimina todas las puertas de las casas.",
+		Icon = "rbxassetid://77410198638906",
+		IsToggle = false,
+		Callback = function()
+			for _, descendant in ipairs(workspace:GetDescendants()) do
+				if descendant.Name == "FrontDoor" then
+					pcall(function()
+						descendant:Destroy()
+					end)
+				end
+			end
+		end,
+	})
+
+	tbl9:CreateButton(Section10, {
+		Title = "Eliminar Alambrados",
+		Description = "Elimina todos los alambrados bajos de las casas.",
+		Icon = "rbxassetid://74532977507460",
+		IsToggle = false,
+		Callback = function()
+			for _, descendant in ipairs(workspace:GetDescendants()) do
+				if descendant.Name == "WireFence" then
+					pcall(function()
+						descendant:Destroy()
+					end)
+				end
+			end
+		end,
+	})
+
+	print("BlockIbu Hub V 1.07 (Neón Verde) cargado exitosamente. Made by BlockIbu and Skeibxs")
+end
+
+-- ═══════════ VERIFICACIÓN DE KEY ═══════════
+local API_URL = "https://blockibu-keys-production.up.railway.app"
+local KEY_FILE = "blockibu_key.txt"
+local HttpService = game:GetService("HttpService")
+
+local MENSAJES = {
+	invalid_key = "Key inválida. Revisa que la copiaste completa (empieza por LRM-).",
+	revoked = "Esta key fue revocada.",
+	expired = "Esta key ya caducó.",
+	hwid_mismatch = "Esta key ya está usada en otro dispositivo. Usa /resethwid en Discord.",
+	network = "No se pudo conectar con el servidor. Revisa tu internet e inténtalo otra vez.",
+	server = "El servidor respondió algo raro. Inténtalo otra vez.",
+}
+
+local function getHWID()
+	local ok, id = pcall(function()
+		return game:GetService("RbxAnalyticsService"):GetClientId()
+	end)
+	return (ok and id) or "sin-hwid"
+end
+
+local function pedirKey(key)
+	local url = API_URL .. "/v1/auth?key=" .. HttpService:UrlEncode(key) .. "&hwid=" .. HttpService:UrlEncode(getHWID())
+	local ok, body
+	if type(request) == "function" then
+		ok, body = pcall(function()
+			local r = request({ Url = url, Method = "GET" })
+			return r and r.Body
+		end)
+	else
+		ok, body = pcall(function() return game:HttpGet(url) end)
+	end
+	if not ok or type(body) ~= "string" or body == "" then return false, "network" end
+	local ok2, data = pcall(function() return HttpService:JSONDecode(body) end)
+	if not ok2 or type(data) ~= "table" then return false, "server" end
+	if data.valid then return true, data end
+	return false, data.reason or "invalid_key"
+end
+
+local function leerKey()
+	local ok, k = pcall(function()
+		if isfile and isfile(KEY_FILE) then return readfile(KEY_FILE) end
+	end)
+	return ok and type(k) == "string" and k or nil
+end
+
+local function guardarKey(k)
+	pcall(function() writefile(KEY_FILE, k) end)
+end
+
+local function arrancarHub()
+	pcall(function()
+		local cg = game:GetService("CoreGui")
+		for _, g in ipairs(cg:GetChildren()) do
+			if g.Name == "BlockIbuKeyGui" then g:Destroy() end
+		end
+	end)
+	func8()
+end
+
+local function pantallaKey(mensaje)
+	local player = game:GetService("Players").LocalPlayer
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BlockIbuKeyGui"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 999
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local fondo = Instance.new("Frame")
+	fondo.Size = UDim2.fromOffset(340, 190)
+	fondo.Position = UDim2.new(0.5, -170, 0.5, -95)
+	fondo.BackgroundColor3 = Color3.fromRGB(15, 18, 16)
+	fondo.BorderSizePixel = 0
+	fondo.Parent = gui
+	local esquina = Instance.new("UICorner")
+	esquina.CornerRadius = UDim.new(0, 10)
+	esquina.Parent = fondo
+
+	local titulo = Instance.new("TextLabel")
+	titulo.Size = UDim2.new(1, -24, 0, 30)
+	titulo.Position = UDim2.new(0, 12, 0, 10)
+	titulo.BackgroundTransparency = 1
+	titulo.Text = "BlockIbu Hub — Verificar key"
+	titulo.TextColor3 = Color3.fromRGB(90, 255, 140)
+	titulo.TextScaled = true
+	titulo.Font = Enum.Font.GothamBold
+	titulo.Parent = fondo
+
+	local caja = Instance.new("TextBox")
+	caja.Size = UDim2.new(1, -24, 0, 38)
+	caja.Position = UDim2.new(0, 12, 0, 50)
+	caja.BackgroundColor3 = Color3.fromRGB(30, 34, 32)
+	caja.TextColor3 = Color3.fromRGB(255, 255, 255)
+	caja.PlaceholderText = "LRM-XXXX-XXXX-XXXX-XXXX"
+	caja.Text = ""
+	caja.TextScaled = true
+	caja.Font = Enum.Font.GothamBold
+	caja.BorderSizePixel = 0
+	caja.Parent = fondo
+
+	local estado = Instance.new("TextLabel")
+	estado.Size = UDim2.new(1, -24, 0, 30)
+	estado.Position = UDim2.new(0, 12, 0, 94)
+	estado.BackgroundTransparency = 1
+	estado.Text = mensaje or ""
+	estado.TextColor3 = Color3.fromRGB(255, 120, 120)
+	estado.TextWrapped = true
+	estado.TextScaled = true
+	estado.Parent = fondo
+
+	local boton = Instance.new("TextButton")
+	boton.Size = UDim2.new(1, -24, 0, 36)
+	boton.Position = UDim2.new(0, 12, 0, 136)
+	boton.BackgroundColor3 = Color3.fromRGB(50, 180, 90)
+	boton.Text = "Verificar"
+	boton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	boton.TextScaled = true
+	boton.Font = Enum.Font.GothamBold
+	boton.BorderSizePixel = 0
+	boton.Parent = fondo
+
+	boton.MouseButton1Click:Connect(function()
+		local texto = (caja.Text or ""):gsub("%s+", "")
+		local k = string.upper(texto)
+		caja.Text = k
+		if #k < 8 then
+			estado.Text = "Escribe tu key completa."
+			return
+		end
+		boton.Text = "Espera..."
+		local valido, motivo = pedirKey(k)
+		if valido then
+			guardarKey(k)
+			gui:Destroy()
+			arrancarHub()
+		else
+			boton.Text = "Verificar"
+			estado.Text = MENSAJES[motivo] or ("Key rechazada: " .. tostring(motivo))
+		end
+	end)
+end
+
+local keyGuardada = leerKey()
+if keyGuardada and #keyGuardada > 8 then
+	local valido, motivo = pedirKey(keyGuardada)
+	if valido then
+		arrancarHub()
+	else
+		pantallaKey("Key guardada rechazada: " .. (MENSAJES[motivo] or tostring(motivo)))
+	end
+else
+	pantallaKey("")
+end
